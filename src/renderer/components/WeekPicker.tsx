@@ -97,7 +97,17 @@ export function WeekPicker({ semester, weekStart, onChange }: { semester: Semest
         aria-expanded={open}
         title="Jump to semester week"
       >
-        <span>{index >= 0 ? `${weekLabel(weekStart)} · ${formatDate(weekStart)}` : 'Jump to week…'}</span>
+        {/* The date part is dropped in a narrow timetable header (.wp-date). */}
+        <span className="wp-label cap-trim">
+          {index >= 0 ? (
+            <>
+              {weekLabel(weekStart)}
+              <span className="wp-date"> · {formatDate(weekStart)}</span>
+            </>
+          ) : (
+            'Jump to week…'
+          )}
+        </span>
         <ChevronDown size={14} />
       </button>
       {open && (

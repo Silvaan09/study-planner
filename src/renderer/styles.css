@@ -234,6 +234,29 @@ code {
 .spacer {
   flex: 1;
 }
+/* Labels in buttons, badges, menus and list rows: centred on their capitals, so they line up with icons and sit in
+   the middle of their button (a plain line box sits the letters 0.5–1px low). The line is trimmed to cap height and
+   baseline, then gets the trimmed space back as padding: same size as before (one line or several), letters in the
+   middle, and descenders stay inside the padding even where "…" needs overflow: hidden. Needs an element of its own
+   that is a flex/grid item or block (trimming a flex container does nothing to its text); text-only buttons with a
+   fixed height are handled below instead. */
+.cap-trim,
+.subject-name,
+.palette-title,
+.palette-meta,
+.cl-text,
+.week-option > span:first-child,
+/* List rows: every plain text in the row, so they stay level with each other (exam rows, with a second line in a
+   smaller font, keep their plain line boxes). */
+.row-title:not(:has(.row-sub)),
+.row-day,
+.row-time,
+.break-dates,
+.break-days,
+.row-item .cl-count {
+  text-box: trim-both cap alphabetic;
+  padding-block: calc((1lh - 1cap) / 2);
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -1115,8 +1138,66 @@ textarea.input {
   cursor: pointer;
   text-align: left;
 }
-.week-picker-btn span {
+.week-picker-btn > span {
   flex: 1;
+}
+/* Timetable header: always one line. The title gives way first (its subtitle, then its heading, end in "…"); below
+   these widths the counters hide, the week picker drops the date and the add buttons become icons. */
+.tt-header {
+  container: tt-head / inline-size;
+  flex-wrap: nowrap;
+}
+.tt-header > * {
+  flex: none;
+}
+.tt-header > .spacer {
+  flex: 1;
+}
+.tt-header > .week-title,
+.tt-header > .focus-pill {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.tt-header .week-title h1,
+.tt-header .week-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-add-icon {
+  display: none;
+}
+@container tt-head (max-width: 1150px) {
+  .tt-header .week-stats {
+    display: none;
+  }
+}
+@container tt-head (max-width: 920px) {
+  .wp-date {
+    display: none;
+  }
+  .week-picker-btn {
+    min-width: 0;
+  }
+}
+@container tt-head (max-width: 860px) {
+  .tt-add {
+    gap: 2px;
+    padding: 0 9px;
+  }
+  .tt-add > svg:first-child {
+    width: 13px;
+    height: 13px;
+  }
+  .tt-add-label {
+    display: none;
+  }
+  .tt-add-icon {
+    display: block;
+  }
+  .tt-header .week-title h1 {
+    font-size: 20px;
+  }
 }
 .week-picker-btn svg {
   color: var(--text-2);
@@ -1283,6 +1364,8 @@ textarea.input {
   gap: 4px;
   min-height: 40px;
   max-height: 260px;
+  /* Only ever scrolls vertically: cards fit the column's width. */
+  overflow-x: hidden;
   overflow-y: auto;
   position: relative;
 }
@@ -2199,6 +2282,30 @@ button.row-item:hover {
   font-size: 12.5px;
   line-height: 1.35;
 }
+/* Card style previews (Settings → Appearance): a narrow day column, two per row. */
+.card-style-picker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 66%;
+}
+.card-style-preview {
+  container: tt / inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  height: 172px;
+  padding: 10px 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-2);
+  overflow: hidden;
+  pointer-events: none;
+}
+.csp-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 92px;
+}
 .theme-preview {
   display: flex;
   height: 92px;
@@ -2401,6 +2508,15 @@ button.row-item:hover {
   cursor: pointer;
   font-weight: 500;
   font-size: 13px;
+}
+/* Text-only buttons with a fixed height: a block centred on the trimmed line (same idea as .nav-badge). After the
+   .btn and .seg rules, whose display it replaces. */
+.btn:not(:has(*)),
+.seg:not(:has(*)) {
+  display: inline-block;
+  align-content: center;
+  text-align: center;
+  text-box: trim-both cap alphabetic;
 }
 .seg:hover {
   color: var(--text);
@@ -2645,18 +2761,14 @@ button.row-item:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-weight: 700;
-  padding: 5px 10px;
+  /* Centred on the capitals (see .cap-trim); the padding gives the trimmed space back. */
+  text-box: trim-both cap alphabetic;
+  padding: calc(5px + (1lh - 1cap) / 2) 10px;
   border-radius: 6px;
   cursor: pointer;
 }
 .toast-action:hover {
   background: rgba(255, 255, 255, 0.24);
-}
-
-@media (max-width: 1180px) {
-  .week-stats {
-    display: none;
-  }
 }
 
 /* ------------------------------------------------------------------ planned dates editor */
@@ -2863,7 +2975,11 @@ button.row-item:hover {
 }
 /* Progress button on a planned timetable card: opens the checklist popup. */
 .cl-btn {
+  /* inline-flex: no line box around the progress, so it sits in the middle of the hover background. */
+  display: inline-flex;
   align-self: flex-start;
+  max-width: calc(100% + 3px);
+  overflow: hidden;
   margin: 3px 0 0 -3px;
   padding: 2px 4px;
   border: 0;
@@ -2908,7 +3024,8 @@ button.row-item:hover {
   place-items: center;
   width: 16px;
   height: 16px;
-  margin-top: 1px;
+  /* Centred on the step's first line (its text is centred on the capitals, see .cap-trim). */
+  margin-top: calc((1lh - 16px) / 2);
   padding: 0;
   border: 1.5px solid var(--border-strong);
   border-radius: 4px;
@@ -3053,16 +3170,121 @@ button.cl-box:hover {
 .ex-chip.exam.past {
   opacity: 0.6;
 }
+
+/* ------------------------------------------------------------------ narrow timetable: compact cards */
+/* Below 1150px (a window that isn't maximized) the To do and Due cards get compact: the circle / flag / exam icon sits
+   in the top-left corner and the first line of text is indented around it; every line ends in "…" instead of wrapping
+   letter by letter. Two styles (Settings → Appearance): .cards-stacked (default: subject line, then the title over the
+   card's full width, due line, step count) and .cards-title (only the title next to the circle, and the step count).
+   The setting's previews are small containers with the same name, so they get these rules too. */
+.timetable {
+  container: tt / inline-size;
+}
+@container tt (max-width: 1150px) {
+  .tt-band .tt-cell {
+    padding: 3px;
+    gap: 3px;
+    /* About a quarter of the window each, so the hours below stay in view. */
+    max-height: max(120px, 25vh);
+  }
+  .ex-chip {
+    --icon: 18px;
+    --line: 18px;
+    display: block;
+    font-size: 12px;
+  }
+  .ex-chip.planned {
+    padding: 2px 4px 3px 4px;
+  }
+  .ex-chip.due,
+  .ex-chip.exam {
+    padding: 2px 4px 3px 6px;
+  }
+  .ex-chip .status-btn,
+  .ex-chip .due-check,
+  .ex-chip.exam .exam-icon {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: var(--icon);
+    height: var(--icon);
+    margin: 0;
+  }
+  .ex-chip .due-check,
+  .ex-chip.exam .exam-icon {
+    left: 4px;
+  }
+  .ex-chip.exam .exam-icon {
+    padding: 2px;
+  }
+  .ex-chip .status-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ex-chip .due-check svg {
+    width: 12px;
+    height: 12px;
+  }
+  .ex-text {
+    display: block;
+  }
+  .ex-subject,
+  .ex-meta {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Up to two lines; a word too long for the card ends in "…" rather than being split. */
+  .ex-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  /* The first line sits next to the icon (the same height), the rest uses the card's full width. */
+  .ex-text > :first-child {
+    line-height: var(--line);
+    text-indent: calc(var(--icon) + 1px);
+  }
+  /* The series icon would often sit alone on the first line (the next word doesn't fit beside it). */
+  .ex-title .series-icon {
+    display: none;
+  }
+  .cl-btn {
+    margin: 1px 0 0 -3px;
+  }
+  .cl-btn .cl-bar {
+    display: none;
+  }
+
+  /* Title only: no subject line (the colour bar shows it) and no due line. */
+  .cards-title .ex-subject,
+  .cards-title .ex-meta {
+    display: none;
+  }
+  .cards-title .ex-title {
+    text-indent: calc(var(--icon) + 1px);
+  }
+  /* Centred on the title's first line, which is shorter than the icon. */
+  .cards-title .ex-chip .status-btn,
+  .cards-title .ex-chip .due-check,
+  .cards-title .ex-chip.exam .exam-icon {
+    top: 0.5px;
+  }
+}
 .key-exam {
   background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--border));
 }
 
 /* ------------------------------------------------------------------ today */
+/* Stats and both columns use the whole width (no cap, so a maximized window isn't left half empty). */
 .today-view .stat-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 1400px;
 }
 .stat.clickable {
   font: inherit;
@@ -3103,10 +3325,10 @@ button.cl-box:hover {
 }
 .today-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 16px;
+  /* Two equal columns with the stat row's gap, so each column lines up with two of the four boxes above. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
   padding: 0 24px;
-  max-width: 1400px;
   align-items: start;
 }
 .today-col {
@@ -3524,8 +3746,11 @@ button.today-row {
 
 /* ------------------------------------------------------------------ search */
 kbd {
-  display: inline-grid;
-  place-items: center;
+  /* Centred on the capitals (see .cap-trim). */
+  display: inline-block;
+  align-content: center;
+  text-align: center;
+  text-box: trim-both cap alphabetic;
   min-width: 20px;
   height: 19px;
   padding: 0 5px;
@@ -3845,9 +4070,10 @@ div.setting-row {
 
 /* ------------------------------------------------------------------ results (credits and grades) */
 .result-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
+  /* Centred on the capitals (see .cap-trim), same size as before. */
+  display: inline-block;
+  text-box: trim-both cap alphabetic;
+  padding: calc(2px + (1lh - 1cap) / 2) 8px;
   border-radius: 20px;
   font-size: 12px;
   font-weight: 700;
@@ -4245,21 +4471,31 @@ div.setting-row {
 .ag-cell.ag-none {
   background: transparent;
 }
+/* Semester days fill with green, exam study period days with the study colour. */
+.ag-cell {
+  --ag-fill: var(--success);
+}
+.ag-cell.ag-study {
+  --ag-fill: var(--study);
+}
 .ag-l1 {
-  background: color-mix(in srgb, var(--success) 28%, var(--surface-3));
+  background: color-mix(in srgb, var(--ag-fill) 28%, var(--surface-3));
 }
 .ag-l2 {
-  background: color-mix(in srgb, var(--success) 50%, var(--surface-3));
+  background: color-mix(in srgb, var(--ag-fill) 50%, var(--surface-3));
 }
 .ag-l3 {
-  background: color-mix(in srgb, var(--success) 72%, var(--surface-3));
+  background: color-mix(in srgb, var(--ag-fill) 72%, var(--surface-3));
 }
 .ag-l4 {
-  background: var(--success);
+  background: var(--ag-fill);
 }
 .ag-cell.ag-future {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--border);
+}
+.ag-cell.ag-future.ag-study {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--study) 45%, var(--border));
 }
 .ag-cell.ag-today {
   outline: 2px solid var(--text-2);
@@ -4269,19 +4505,24 @@ div.setting-row {
   outline: 2px solid var(--text);
   outline-offset: 1px;
 }
+/* A label column and one scale per row (semester, exam study period), so both scales line up. */
 .ag-legend {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.ag-legend-scale {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
-  color: var(--text-3);
 }
 .ag-legend .ag-cell {
   width: 12px;
   height: 12px;
-}
-.ag-legend > span:first-child {
-  margin-right: 4px;
 }
 .ag-legend .ag-future {
   margin-left: 14px;
@@ -4316,6 +4557,12 @@ div.setting-row {
 }
 .ag-tip-head strong {
   color: var(--text);
+}
+.ag-tip-study {
+  margin-top: -3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--study);
 }
 .ag-tip-row {
   display: grid;

@@ -31,7 +31,7 @@ export function Footer({
     <>
       {onDelete && (
         <button className="btn btn-ghost-danger" onClick={onDelete}>
-          <Trash /> Delete
+          <Trash /> <span className="cap-trim">Delete</span>
         </button>
       )}
       {extra}
@@ -102,7 +102,7 @@ export function StatusPicker({
     <div className="segmented" role="radiogroup">
       {stages.map((s) => (
         <button key={s} type="button" role="radio" aria-checked={value === s} className={`seg status-${s} ${value === s ? 'active' : ''}`} onClick={() => onChange(s)}>
-          <StatusIcon status={s} size={14} /> {EXERCISE_STAGE_LABEL[s]}
+          <StatusIcon status={s} size={14} /> <span className="cap-trim">{EXERCISE_STAGE_LABEL[s]}</span>
         </button>
       ))}
     </div>

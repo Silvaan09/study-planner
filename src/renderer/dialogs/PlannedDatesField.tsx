@@ -57,11 +57,11 @@ export function PlannedDatesField({ dates, deadline, onChange }: { dates: ISODat
       )}
       <div className="planned-actions">
         <button type="button" className="btn btn-ghost small" onClick={addDay}>
-          <Plus size={13} /> {dates.length === 0 ? 'Plan a day' : 'Add another day'}
+          <Plus size={13} /> <span className="cap-trim">{dates.length === 0 ? 'Plan a day' : 'Add another day'}</span>
         </button>
         {weekdayName && isValidISODate(deadline) && first! <= deadline && (
           <button type="button" className="btn btn-ghost small" onClick={everyWeek} title={`Plan every ${weekdayName} from the first day until the deadline`}>
-            <Repeat size={13} /> Every {weekdayName} until the deadline
+            <Repeat size={13} /> <span className="cap-trim">Every {weekdayName} until the deadline</span>
           </button>
         )}
       </div>

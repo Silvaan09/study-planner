@@ -70,7 +70,7 @@ export function SemesterDialog({ semester, close }: { semester?: Semester; close
             ))}
             {breaks?.length === 0 && <span className="muted small">None</span>}
             <button className="btn btn-ghost small" onClick={() => ui.dialog((close) => <BreaksDialog semester={semester} close={close} />)}>
-              <Palm size={14} /> {breaks?.length ? 'Manage…' : 'Add…'}
+              <Palm size={14} /> <span className="cap-trim">{breaks?.length ? 'Manage' : 'Add'}</span>
             </button>
           </div>
         </div>

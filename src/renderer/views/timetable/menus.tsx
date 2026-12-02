@@ -55,13 +55,13 @@ export function timetableMenus({
       items: [
         { label: o.completed ? 'Mark as not completed' : 'Mark as completed', icon: <Check size={14} />, onSelect: () => toggleLecture(o) },
         {
-          label: 'Edit lecture…',
+          label: 'Edit lecture',
           icon: <Pencil size={14} />,
           onSelect: () => ui.dialog((close) => <LectureDialog semester={semester} subjects={subjects} lectureId={o.lectureId} weekStart={o.weekStart} close={close} />),
         },
         'separator',
         {
-          label: 'Delete…',
+          label: 'Delete',
           icon: <Trash size={14} />,
           danger: true,
           onSelect: async () => actions.deleteLecture(await api.getLecture(o.lectureId), o.weekStart),
@@ -100,8 +100,8 @@ export function timetableMenus({
           onSelect: () => void progress.setStage(e, s),
         })),
         'separator' as const,
-        { label: 'Edit…', icon: <Pencil size={14} />, onSelect: () => openExercise(e.id) },
-        { label: 'Delete…', icon: <Trash size={14} />, danger: true, onSelect: () => actions.deleteExercise(e) },
+        { label: 'Edit', icon: <Pencil size={14} />, onSelect: () => openExercise(e.id) },
+        { label: 'Delete', icon: <Trash size={14} />, danger: true, onSelect: () => actions.deleteExercise(e) },
       ],
     });
   };
@@ -113,8 +113,8 @@ export function timetableMenus({
       x: ev.clientX,
       y: ev.clientY,
       items: [
-        { label: 'Edit exam…', icon: <Pencil size={14} />, onSelect: () => openExam(x.id) },
-        { label: 'Delete…', icon: <Trash size={14} />, danger: true, onSelect: () => actions.deleteExam(x) },
+        { label: 'Edit exam', icon: <Pencil size={14} />, onSelect: () => openExam(x.id) },
+        { label: 'Delete', icon: <Trash size={14} />, danger: true, onSelect: () => actions.deleteExam(x) },
       ],
     });
   };
@@ -132,12 +132,12 @@ export function timetableMenus({
         { heading: formatDate(day, { weekday: true }) },
         ...(b
           ? [
-              { label: `Edit "${breakTitle(b)}"…`, icon: <Pencil size={14} />, onSelect: () => breaksDialog({ editId: b.id }) },
+              { label: `Edit "${breakTitle(b)}"`, icon: <Pencil size={14} />, onSelect: () => breaksDialog({ editId: b.id }) },
               { label: 'Remove break', icon: <Trash size={14} />, danger: true, onSelect: () => actions.deleteBreak(b) },
             ]
-          : [{ label: 'Add a break or holiday…', icon: <Palm size={14} />, onSelect: () => breaksDialog({ date: day }) }]),
+          : [{ label: 'Add a break or holiday', icon: <Palm size={14} />, onSelect: () => breaksDialog({ date: day }) }]),
         'separator' as const,
-        { label: 'All breaks & holidays…', icon: <Calendar size={14} />, onSelect: () => breaksDialog({}) },
+        { label: 'All breaks & holidays', icon: <Calendar size={14} />, onSelect: () => breaksDialog({}) },
       ],
     });
   };

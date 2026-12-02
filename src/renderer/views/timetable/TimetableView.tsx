@@ -23,7 +23,7 @@ import { FocusPill } from '../../components/FocusPill';
 import { DatePopover } from '../../components/DatePicker';
 import { ChecklistPopover } from '../../components/Checklist';
 import { bestTopMinute } from '../../timetableScroll';
-import { Calendar, ChevronLeft, ChevronRight, Plus } from '../../components/Icons';
+import { Book, Calendar, ChevronLeft, ChevronRight, ListTodo, Plus } from '../../components/Icons';
 import { HOUR_PX, defaultPlannedDate, scrollToMinute, weekLayout } from './layout';
 import { useWeekData } from './useWeekData';
 import { useStatusClicks } from './useStatusClicks';
@@ -32,6 +32,7 @@ import { useSwipe } from './useSwipe';
 import { timetableMenus } from './menus';
 import { renderWeek } from './weekGrid';
 import type { WeekContext } from './weekContext';
+import { useCardStyle } from '../../cardStyle';
 
 export function TimetableView({
   semester,
@@ -49,6 +50,7 @@ export function TimetableView({
 }) {
   const ui = useUi();
   const actions = useActions();
+  const cards = useCardStyle();
   const completing = useWeekCompletion(semester.id);
   const now = useNow();
   const today = todayISO(now);
@@ -264,7 +266,9 @@ export function TimetableView({
 
   return (
     <div className="timetable-view">
-      <header className="view-header">
+      {/* Always one line: as it gets narrower the counters hide, the subtitle is cut, the week picker drops the date and
+          the add buttons become icons (container queries on .tt-header). */}
+      <header className="view-header tt-header">
         <div className="week-nav">
           <button className="icon-btn bordered" onClick={() => setWeekStart(addDays(weekStart, -7))} title="Previous week (←)">
             <ChevronLeft />
@@ -322,11 +326,15 @@ export function TimetableView({
             <strong>{weekStats.exercisesDone}</strong>/{weekStats.exercises} exercises
           </span>
         </div>
-        <button className="btn" onClick={() => newLecture()}>
-          <Plus size={15} /> Lecture
+        <button className="btn tt-add" onClick={() => newLecture()} title="New lecture" aria-label="New lecture">
+          <Plus size={15} />
+          <Book size={15} className="tt-add-icon" />
+          <span className="cap-trim tt-add-label">Lecture</span>
         </button>
-        <button className="btn btn-primary" onClick={() => newExercise()}>
-          <Plus size={15} /> Exercise
+        <button className="btn btn-primary tt-add" onClick={() => newExercise()} title="New exercise" aria-label="New exercise">
+          <Plus size={15} />
+          <ListTodo size={15} className="tt-add-icon" />
+          <span className="cap-trim tt-add-label">Exercise</span>
         </button>
       </header>
 
@@ -336,7 +344,7 @@ export function TimetableView({
         </div>
       )}
 
-      <div className={`timetable ${dragging ? 'is-dragging' : ''}`} ref={timetableRef}>
+      <div className={`timetable cards-${cards} ${dragging ? 'is-dragging' : ''}`} ref={timetableRef}>
         {dragging && (
           <>
             <div className={`tt-edge prev ${edge === -1 ? 'active' : ''}`} aria-hidden>

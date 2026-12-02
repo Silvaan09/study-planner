@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useLoad, useUi } from '../ui';
 import { useActions } from '../actions';
 import { WEEKDAY_SHORT, formatDate, formatDateRange, todayISO } from '../../shared/dates';
-import { EXERCISE_STAGE_LABEL, exerciseDueBy, exerciseStage, type Exercise, type Id, type Semester, type Subject, type SubjectOverview } from '../../shared/types';
+import { exerciseDueBy, exerciseStage, type Exercise, type Id, type Semester, type Subject, type SubjectOverview } from '../../shared/types';
 import { ExamDialog, ExerciseDialog, LectureDialog, SubjectDialog } from '../dialogs';
 import { FocusPill } from '../components/FocusPill';
 import { formatCredits, resultLabel, subjectOutcome } from '../../shared/grades';
@@ -33,7 +33,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
     <button
       key={e.id}
       className={`row-item row-exercise status-${exerciseStage(e)}`}
-      title={`${EXERCISE_STAGE_LABEL[exerciseStage(e)]} — edit`}
+      title={subjects.find((x) => x.id === e.subjectId)?.personal ? 'Edit task' : 'Edit exercise'}
       onClick={() => ui.dialog((close) => <ExerciseDialog semester={semester} subjects={subjects} exerciseId={e.id} close={close} />)}
     >
       <StatusIcon status={exerciseStage(e)} size={13} />
@@ -41,11 +41,11 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
       <ChecklistProgress exercise={e} compact />
       {e.deadlineDate ? (
         <span className="row-due">
-          <Flag size={11} /> {formatDate(e.deadlineDate, { weekday: true })}
+          <Flag size={11} /> <span className="cap-trim">{formatDate(e.deadlineDate, { weekday: true })}</span>
         </span>
       ) : (
         <span className="row-due" title="No deadline — last planned day">
-          <ListTodo size={11} /> {formatDate(exerciseDueBy(e), { weekday: true })}
+          <ListTodo size={11} /> <span className="cap-trim">{formatDate(exerciseDueBy(e), { weekday: true })}</span>
         </span>
       )}
     </button>
@@ -83,7 +83,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
                     if (more) ui.toast(`Added ${more[0].title}`, { kind: 'success' });
                   }}
                 >
-                  <Plus size={13} /> Next
+                  <Plus size={13} /> <span className="cap-trim">Next</span>
                 </button>
               </div>
               {open && <div className="row-children">{exercises.filter((e) => e.seriesId === s.id).map(exerciseRow)}</div>}
@@ -95,7 +95,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
           className="btn btn-ghost small"
           onClick={() => ui.dialog((close) => <ExerciseDialog semester={semester} subjects={subjects} defaults={{ subjectId: subject.id }} close={close} />)}
         >
-          <Plus size={13} /> {subject.personal ? 'Task' : 'Exercise'}
+          <Plus size={13} /> <span className="cap-trim">{subject.personal ? 'Task' : 'Exercise'}</span>
         </button>
       </section>
     );
@@ -111,7 +111,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
         <span className="spacer" />
         <FocusPill subject={focus} onClear={clearFocus} />
         <button className="btn btn-primary" onClick={newSubject}>
-          <Plus size={15} /> Subject
+          <Plus size={15} /> <span className="cap-trim">Subject</span>
         </button>
       </header>
 
@@ -121,7 +121,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
           <h2>No subjects yet</h2>
           <p>Subjects group your lectures and exercises. Each gets its own color in the timetable.</p>
           <button className="btn btn-primary" onClick={newSubject}>
-            <Plus size={15} /> Add your first subject
+            <Plus size={15} /> <span className="cap-trim">Add your first subject</span>
           </button>
         </div>
       )}
@@ -187,7 +187,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
                   className="btn btn-ghost small"
                   onClick={() => ui.dialog((close) => <ExamDialog semester={semester} subjects={subjects} defaults={{ subjectId: subject.id }} close={close} />)}
                 >
-                  <Plus size={13} /> Exam
+                  <Plus size={13} /> <span className="cap-trim">Exam</span>
                 </button>
               </section>
 
@@ -217,7 +217,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
                   </div>
                 ))}
                 <button className="btn btn-ghost small" onClick={() => ui.dialog((close) => <LectureDialog semester={semester} subjects={subjects} defaults={{ subjectId: subject.id }} close={close} />)}>
-                  <Plus size={13} /> Lecture
+                  <Plus size={13} /> <span className="cap-trim">Lecture</span>
                 </button>
               </section>
 

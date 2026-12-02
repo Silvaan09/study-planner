@@ -202,7 +202,7 @@ export function ExerciseDialog({
                 }}
                 title="Append the next occurrence to this series"
               >
-                <Plus size={14} /> Next occurrence
+                <Plus size={14} /> <span className="cap-trim">Next occurrence</span>
               </button>
             ) : undefined
           }

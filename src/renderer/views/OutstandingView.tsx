@@ -159,7 +159,6 @@ export function OutstandingView({
                     className={`status-select status-${e.status}`}
                     value={exerciseStage(e)}
                     onChange={(ev) => void progress.setStage(e, ev.target.value as ExerciseStage, { toast: !e.deadlineDate })}
-                    title={e.deadlineDate ? "Status — choose “Handed in” once it's submitted" : 'Status — no deadline, so it is finished once done'}
                   >
                     {exerciseStages(e).map((st) => (
                       <option key={st} value={st}>
@@ -200,12 +199,12 @@ export function OutstandingView({
                   </div>
                   {item.overdue ? (
                     <span className="badge badge-danger">
-                      <Alert size={12} /> Overdue · {plural(late, 'day')}
+                      <Alert size={12} /> <span className="cap-trim">Overdue · {plural(late, 'day')}</span>
                     </span>
                   ) : !e.deadlineDate ? null : left <= 2 ? (
-                    <span className="badge badge-warn">{left === 0 ? 'Due today' : left === 1 ? 'Due tomorrow' : 'Due in 2 days'}</span>
+                    <span className="badge badge-warn"><span className="cap-trim">{left === 0 ? 'Due today' : left === 1 ? 'Due tomorrow' : 'Due in 2 days'}</span></span>
                   ) : (
-                    <span className="badge">Due in {plural(left, 'day')}</span>
+                    <span className="badge"><span className="cap-trim">Due in {plural(left, 'day')}</span></span>
                   )}
                   <button className="icon-btn" onClick={() => showWeek(startOfWeek(item.date))} title="Show in timetable">
                     <Calendar size={15} />

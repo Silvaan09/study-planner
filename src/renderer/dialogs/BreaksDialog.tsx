@@ -137,7 +137,7 @@ export function BreaksDialog({ semester, date, editId, close }: { semester: Seme
               'Save break'
             ) : (
               <>
-                <Plus size={14} /> Add
+                <Plus size={14} /> <span className="cap-trim">Add</span>
               </>
             )}
           </button>

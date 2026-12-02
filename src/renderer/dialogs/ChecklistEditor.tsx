@@ -47,7 +47,7 @@ export function ChecklistEditor({ steps, onChange }: { steps: DraftStep[]; onCha
             role="checkbox"
             aria-checked={s.done}
             className="cl-box"
-            title={s.done ? 'Done, click to undo' : 'Mark as done'}
+            title={s.done ? 'Done' : 'Not done'}
             onClick={() => update(s.key, { done: !s.done })}
           >
             {s.done && <Check size={11} />}
@@ -85,7 +85,7 @@ export function ChecklistEditor({ steps, onChange }: { steps: DraftStep[]; onCha
       ))}
       <div className="planned-actions">
         <button type="button" className="btn btn-ghost small" onClick={() => insertAfter(steps.length - 1)}>
-          <Plus size={13} /> Add step
+          <Plus size={13} /> <span className="cap-trim">Add step</span>
         </button>
         {total > 0 && (
           <span className="muted small">

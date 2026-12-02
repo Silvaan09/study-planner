@@ -110,7 +110,7 @@ export function ChecklistPopover({
       </div>
       <ChecklistList exercise={exercise} onToggle={onToggle} />
       <button type="button" className="btn btn-ghost small" onClick={onEdit}>
-        <Pencil size={12} /> Edit steps…
+        <Pencil size={12} /> <span className="cap-trim">Edit steps</span>
       </button>
     </div>,
     document.body,

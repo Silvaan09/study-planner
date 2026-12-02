@@ -198,10 +198,10 @@ export function App() {
             Start by creating a semester. Then add your subjects, weekly lectures and exercises — and plan your week on the timetable.
           </p>
           <button className="btn btn-primary btn-lg" onClick={newSemester}>
-            <Plus size={16} /> Create a semester
+            <Plus size={16} /> <span className="cap-trim">Create a semester</span>
           </button>
           <button className="btn btn-ghost small" onClick={() => setView(view === 'trash' ? 'timetable' : 'trash')}>
-            <Trash size={14} /> {view === 'trash' ? 'Hide trash' : 'Restore something from the trash'}
+            <Trash size={14} /> <span className="cap-trim">{view === 'trash' ? 'Hide trash' : 'Restore something from the trash'}</span>
           </button>
         </div>
         {view === 'trash' && <TrashView />}
@@ -212,7 +212,7 @@ export function App() {
   const navItem = (id: View, label: string, icon: ReactNode, badge?: ReactNode) => (
     <button className={`nav-item ${view === id ? 'active' : ''}`} onClick={() => setView(id)} aria-current={view === id ? 'page' : undefined}>
       {icon}
-      <span>{label}</span>
+      <span className="cap-trim">{label}</span>
       {badge}
     </button>
   );
@@ -247,9 +247,9 @@ export function App() {
           <span>Study Planner</span>
         </div>
 
-        <button className="search-btn" onClick={() => void openSearch()} title="Search (Ctrl+F)">
+        <button className="search-btn" onClick={() => void openSearch()}>
           <Search size={15} />
-          <span>Search</span>
+          <span className="cap-trim">Search</span>
           <kbd>Ctrl F</kbd>
         </button>
 
@@ -288,7 +288,6 @@ export function App() {
           {/* Real subjects, then the personal tasks (listed last by the service). */}
           {subjects?.map((s) => {
             const active = focus?.id === s.id;
-            const what = s.name;
             return (
               <Fragment key={s.id}>
                 {s.personal && subjects.every((x) => x.personal) && <p className="sidebar-empty">No subjects yet.</p>}
@@ -296,7 +295,6 @@ export function App() {
                   className={`subject-item ${s.personal ? 'personal' : ''} ${active ? 'active' : ''} ${focus && !active ? 'faded' : ''}`}
                   style={{ '--c': s.color } as CSSProperties}
                   aria-pressed={active}
-                  title={active ? `Showing only ${what} — click to show everything` : `Show only ${what}`}
                   onClick={() => toggleFocus(s.id)}
                 >
                   <span className="dot" />

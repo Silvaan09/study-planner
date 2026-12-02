@@ -235,7 +235,7 @@ function CalendarPanel({
               }}
               title="Choose month and year"
             >
-              {formatMonth(month)} <ChevronDown size={14} />
+              <span className="cap-trim">{formatMonth(month)}</span> <ChevronDown size={14} />
             </button>
             <span className="spacer" />
             <button type="button" className="icon-btn small" onClick={() => stepMonth(-1)} title="Previous month (Page Up)">
@@ -308,7 +308,7 @@ function CalendarPanel({
                         >
                           {/* The 1st of each month carries the month's name, so month changes stand out while scrolling. */}
                           {d.endsWith('-01') && <span className="dp-mon">{MONTH_SHORT[+d.slice(5, 7) - 1]}</span>}
-                          {+d.slice(8)}
+                          <span className="cap-trim">{+d.slice(8)}</span>
                           {mark && <span className={`dp-mark ${mark}`} />}
                         </button>
                       );
@@ -494,7 +494,7 @@ export function DateField({
           }
         }}
       >
-        <span className={valid ? '' : 'placeholder'}>{valid ? formatDate(value, { weekday: true, year: true }) : placeholder}</span>
+        <span className={`cap-trim ${valid ? '' : 'placeholder'}`}>{valid ? formatDate(value, { weekday: true, year: true }) : placeholder}</span>
         <Calendar size={15} />
       </button>
       {onClear && valid && (

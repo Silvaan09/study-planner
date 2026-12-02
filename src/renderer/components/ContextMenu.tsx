@@ -71,7 +71,7 @@ export function ContextMenu({ menu, onClose }: { menu: MenuState; onClose: () =>
             }}
           >
             <span className="menu-icon">{item.icon}</span>
-            {item.label}
+            <span className="cap-trim">{item.label}</span>
           </button>
         ),
       )}

@@ -134,7 +134,7 @@ export function TodayView({
         <button
           className={`check-btn ${o.completed ? 'checked' : ''}`}
           onClick={() => void toggleLecture(o)}
-          title={o.completed ? 'Completed — click to undo' : 'Mark lecture as completed'}
+          title={o.completed ? 'Completed' : 'Mark lecture as completed'}
           aria-pressed={o.completed}
         >
           <Check size={14} />
@@ -161,11 +161,15 @@ export function TodayView({
 
   const dueLabel = (e: Exercise) => {
     const n = diffDays(today, exerciseDueBy(e));
-    if (n < 0) return <span className="badge badge-danger"><Alert size={12} /> Overdue · {plural(-n, 'day')}</span>;
+    if (n < 0) return <span className="badge badge-danger"><Alert size={12} /> <span className="cap-trim">Overdue · {plural(-n, 'day')}</span></span>;
     if (!e.deadlineDate) return null;
-    if (n === 0) return <span className="badge badge-warn">Due today</span>;
-    if (n === 1) return <span className="badge badge-warn">Due tomorrow</span>;
-    return <span className="badge">Due {n < 7 ? formatDate(e.deadlineDate, { weekday: true }) : `in ${plural(n, 'day')}`}</span>;
+    if (n === 0) return <span className="badge badge-warn"><span className="cap-trim">Due today</span></span>;
+    if (n === 1) return <span className="badge badge-warn"><span className="cap-trim">Due tomorrow</span></span>;
+    return (
+      <span className="badge">
+        <span className="cap-trim">Due {n < 7 ? formatDate(e.deadlineDate, { weekday: true }) : `in ${plural(n, 'day')}`}</span>
+      </span>
+    );
   };
 
   const taskRow = (e: Exercise) => {
@@ -177,7 +181,7 @@ export function TodayView({
           <button
             className="status-btn"
             onClick={() => void setSession(e, NEXT_STATUS[status])}
-            title={`${EXERCISE_STATUS_LABEL[status]} — click to change${sessions > 1 ? " (today's session only)" : ''}`}
+            title={sessions > 1 ? `Session ${e.plannedDates.indexOf(today) + 1} of ${sessions}: ${EXERCISE_STATUS_LABEL[status]}` : EXERCISE_STATUS_LABEL[status]}
           >
             <StatusIcon status={status} size={18} />
           </button>
@@ -221,7 +225,7 @@ export function TodayView({
         <span className="spacer" />
         <FocusPill subject={focus} onClear={clearFocus} />
         <button className="btn" onClick={() => showWeek(startOfWeek(today))}>
-          <Calendar size={15} /> This week
+          <Calendar size={15} /> <span className="cap-trim">This week</span>
         </button>
       </header>
 
@@ -359,8 +363,11 @@ export function TodayView({
                   ))}
                   {v.missed.length > 0 && (
                     <button className="missed-link" onClick={showOutstanding}>
-                      <Calendar size={14} /> {plural(v.missed.length, 'lecture')} to catch up on
-                      <span className="muted"> · oldest {formatDate(v.missed[0].date, { weekday: true })}</span>
+                      <Calendar size={14} />
+                      <span className="cap-trim">
+                        {plural(v.missed.length, 'lecture')} to catch up on
+                        <span className="muted"> · oldest {formatDate(v.missed[0].date, { weekday: true })}</span>
+                      </span>
                     </button>
                   )}
                 </Card>
@@ -372,7 +379,7 @@ export function TodayView({
                     <button
                       className="status-btn"
                       onClick={() => void progress.setStage(e, NEXT_STAGE[exerciseStage(e)])}
-                      title={`${EXERCISE_STAGE_LABEL[exerciseStage(e)]} — click to change${e.status === 'completed' ? ' to handed in' : ''}`}
+                      title={EXERCISE_STAGE_LABEL[exerciseStage(e)]}
                     >
                       <StatusIcon status={e.status} size={16} />
                     </button>

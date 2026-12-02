@@ -2,6 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org): **major** for changes you have to act on yourself or that remove features, **minor** for new features and visible UI changes (including automatic database migrations), **patch** for bug fixes and small tweaks.
 
+## 2.4.0 — 2026-12-02
+- **The timetable works in a smaller window.** When the window isn't maximized, the To do and Due cards get compact instead of squeezing their text into a column of single letters. Long titles end in "…" (hover a card to read all of it), and the To do and Due rows stay short, so the hours below stay in view. No more sideways scrollbars inside a day either. Maximized, everything looks as before.
+- **Choose how compact.** **Settings → Appearance → Timetable in narrow windows** lets you pick **Stacked** (subject, title, due date and steps) or **Title only** (just the title and the steps, the colour bar shows the subject).
+
+![The timetable in a smaller window with compact cards and a one-line header](https://raw.githubusercontent.com/Silvaan09/study-planner/v2.4.0/docs/screenshots/narrow-window.png)
+
+- **The timetable header stays on one line.** In a narrow window the week counters hide, the week picker shows just "Week 12" and **+ Lecture** / **+ Exercise** become small icon buttons.
+- **Exam study period in the activity grid.** On the Semesters page, the days of the exam study period fill in violet instead of green, so you can tell the two parts of a semester apart at a glance.
+- **A wider Today page.** It now uses the whole window, and its two columns line up with the four boxes at the top.
+- **Neater buttons.** Text in buttons, badges, menus and lists is now centred exactly, and lines up with its icon (the "Overdue" badges, **+ Lecture**, **+ Exercise** and many more sat a little low). Menu entries and buttons no longer end in "…" ("Edit", "Delete", "Edit steps", "Restore from file", …).
+- **Fewer hover pop-ups.** The subjects and the Search button in the sidebar no longer show one at all. The check-off circles on the Today page and in the checklist editor, and the status menu on the Outstanding page, no longer explain how to click them: they just name the status. Hovering an exercise in **Manage subjects** says "Edit exercise" (or "Edit task").
+- Tests: exam study period days in the activity grid, the compact card setting.
+- README: mentions the compact timetable; the Today and Appearance screenshots are retaken, and there's a new one of a narrow window.
+
 ## 2.3.0 — 2026-11-24
 - **Recurring exercises without numbers.** When you create a recurring exercise, the new **Titles** switch lets you choose between **Numbered** ("Problem Set 01", "Problem Set 02", …) and **Same title**, where every occurrence keeps the title exactly as you typed it. That fits things you do every week that aren't a numbered sheet, like "Summarize this week's lecture". Numbered stays the default.
 - **Change it later.** Edit any exercise of a series with **Whole series** to switch its numbering on or off. Exercises whose title you changed individually are asked about first, as usual. Your existing series stay numbered.

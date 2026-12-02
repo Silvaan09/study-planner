@@ -55,19 +55,19 @@ export function SemestersPage({
     <div className="semesters-page">
       <header className="view-header sp-header">
         <button className="btn" onClick={onBack} title="Back (Esc)">
-          <ArrowLeft size={15} /> Back
+          <ArrowLeft size={15} /> <span className="cap-trim">Back</span>
         </button>
         <div className="week-title">
           <h1>Semesters</h1>
         </div>
         <span className="spacer" />
         <button className="btn btn-primary" onClick={newSemester}>
-          <Plus size={15} /> Semester
+          <Plus size={15} /> <span className="cap-trim">Semester</span>
         </button>
       </header>
       <nav className="sp-tabs" role="tablist" aria-label="Semesters">
         <button role="tab" aria-selected={tab === 'overview'} className={`sp-tab ${tab === 'overview' ? 'active' : ''}`} onClick={() => setTab('overview')}>
-          Overview
+          <span className="cap-trim">Overview</span>
         </button>
         {overviews.map((o) => (
           <button
@@ -77,7 +77,7 @@ export function SemestersPage({
             className={`sp-tab ${tab === o.semester.id ? 'active' : ''}`}
             onClick={() => setTab(o.semester.id)}
           >
-            {o.semester.name}
+            <span className="cap-trim">{o.semester.name}</span>
             {o.semester.id === activeId && <span className="sp-tab-dot" title="Open in the planner" />}
           </button>
         ))}
@@ -169,7 +169,7 @@ function OverviewTab({
             <button key={o.semester.id} className="sp-sem-card" onClick={() => onPick(o.semester.id)}>
               <span className="sp-sem-name">
                 {o.semester.name}
-                {o.semester.id === activeId && <span className="badge sp-badge">In planner</span>}
+                {o.semester.id === activeId && <span className="badge sp-badge"><span className="cap-trim">In planner</span></span>}
               </span>
               <span className="sp-sem-dates">{formatDateRange(o.semester.startDate, o.semester.endDate)}</span>
               <span className="sp-sem-stats">
@@ -193,7 +193,7 @@ function OverviewTab({
           );
         })}
         <button className="sp-sem-card sp-sem-new" onClick={onNew}>
-          <Plus size={18} /> New semester
+          <Plus size={18} /> <span className="cap-trim">New semester</span>
         </button>
       </div>
     </>
@@ -221,7 +221,7 @@ function SemesterTab({ overview, active, onOpen }: { overview: SemesterOverview;
         </div>
         <span className="spacer" />
         <button className="btn" onClick={() => ui.dialog((close) => <SemesterDialog semester={semester} close={close} />)}>
-          <Pencil size={14} /> Edit semester
+          <Pencil size={14} /> <span className="cap-trim">Edit semester</span>
         </button>
         <button className="btn btn-primary" onClick={onOpen}>
           {active ? 'Back to the planner' : 'Open in planner'}
@@ -289,7 +289,7 @@ function SemesterTab({ overview, active, onOpen }: { overview: SemesterOverview;
       </section>
       <section className="info-card sp-card">
         <h2 className="card-title">Activity</h2>
-        {activity && <ActivityGrid days={activity} subjects={subjects} today={today} />}
+        {activity && <ActivityGrid days={activity} subjects={subjects} today={today} studyPeriod={studyPeriod} />}
       </section>
     </>
   );

@@ -5,7 +5,8 @@ import { playDing, setSoundEnabled, soundEnabled } from '../sound';
 import { useUpdateStatus } from '../updates';
 import { WhatsNewDialog } from '../components/WhatsNew';
 import { useRestartToUpdate } from '../components/UpdatingOverlay';
-import { Check, Database, Download, Folder, Power, Restore, Sparkles, Volume, VolumeOff } from '../components/Icons';
+import { Check, Database, Download, Folder, ListChecks, Power, Repeat, Restore, Sparkles, StatusIcon, Volume, VolumeOff } from '../components/Icons';
+import { CARD_STYLES, setCardStyle, useCardStyle, type CardStyle } from '../cardStyle';
 import { Confirm } from '../ui';
 import { formatDate } from '../../shared/dates';
 import { changeTheme, currentTheme } from '../theme';
@@ -63,6 +64,48 @@ function ThemePreview({ t }: { t: ThemeInfo }) {
   );
 }
 
+/** Two cards in a narrow day column, drawn with the timetable's own compact rules (the preview is a `tt` container). */
+function CardStylePreview({ style }: { style: CardStyle }) {
+  const cards = [
+    { subject: 'Mathematics', title: 'Linear Algebra Sheet 05', meta: 'Due Fri 16 Oct', color: '#4f6bed', steps: null },
+    { subject: 'Physics', title: 'Lab Report 03', meta: 'Due Thu 22 Oct', color: '#f97316', steps: [2, 5] },
+  ];
+  return (
+    <span className={`card-style-preview cards-${style}`} aria-hidden>
+      <span className="csp-cell">
+        {cards.map((c) => (
+          <span key={c.title} className="ex-chip planned status-not_started" style={{ '--c': c.color } as CSSProperties}>
+            <span className="status-btn">
+              <StatusIcon status="not_started" size={15} />
+            </span>
+            <span className="ex-text">
+              <span className="ex-subject">{c.subject}</span>
+              <span className="ex-title">
+                <Repeat size={11} className="series-icon" />
+                {c.title}
+              </span>
+              <span className="ex-meta">{c.meta}</span>
+              {c.steps && (
+                <span className="cl-btn">
+                  <span className="cl-progress">
+                    <ListChecks size={12} />
+                    <span className="cl-count">
+                      {c.steps[0]}/{c.steps[1]}
+                    </span>
+                    <span className="cl-bar">
+                      <span style={{ width: `${(c.steps[0] / c.steps[1]) * 100}%` }} />
+                    </span>
+                  </span>
+                </span>
+              )}
+            </span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function updateText(s: UpdateStatus | null, version: string | undefined): string {
   switch (s?.state) {
     case undefined:
@@ -91,6 +134,7 @@ export function SettingsView() {
   const { data: info } = useLoad(() => api.appInfo(), []);
   const [sound, setSound] = useState(soundEnabled);
   const [theme, setTheme] = useState(currentTheme);
+  const cardStyle = useCardStyle();
   const update = useUpdateStatus();
   const restartToUpdate = useRestartToUpdate();
   const { data: backups } = useLoad(() => api.listBackups(), []);
@@ -177,6 +221,32 @@ export function SettingsView() {
                   )}
                 </span>
                 <span className="theme-desc">{t.description}</span>
+              </button>
+            ))}
+          </div>
+
+          <h3 className="card-subtitle">Timetable in narrow windows</h3>
+          <p className="muted small">When the window is too narrow for the full cards, for example when it isn't maximized, the To do and Due cards get compact.</p>
+          <div className="theme-picker card-style-picker" role="radiogroup" aria-label="Cards in narrow windows">
+            {CARD_STYLES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={cardStyle === c.id}
+                className={`theme-option ${cardStyle === c.id ? 'selected' : ''}`}
+                onClick={() => setCardStyle(c.id)}
+              >
+                <CardStylePreview style={c.id} />
+                <span className="theme-name">
+                  {c.name}
+                  {cardStyle === c.id && (
+                    <span className="theme-check">
+                      <Check size={13} />
+                    </span>
+                  )}
+                </span>
+                <span className="theme-desc">{c.description}</span>
               </button>
             ))}
           </div>
@@ -272,7 +342,7 @@ export function SettingsView() {
                 if (notes) ui.dialog((close) => <WhatsNewDialog notes={notes} close={() => close()} />);
               }}
             >
-              <Sparkles size={14} /> What's new in {info?.version ?? 'this version'}
+              <Sparkles size={14} /> <span className="cap-trim">What's new in {info?.version ?? 'this version'}</span>
             </button>
           </div>
         </section>
@@ -304,7 +374,7 @@ export function SettingsView() {
             </p>
             <div className="button-row">
               <button className="btn" onClick={() => api.openDataFolder()}>
-                <Folder size={15} /> Open data folder
+                <Folder size={15} /> <span className="cap-trim">Open data folder</span>
               </button>
               <button
                 className="btn btn-primary"
@@ -313,7 +383,7 @@ export function SettingsView() {
                   if (file) ui.toast('Backup created', { kind: 'success' });
                 }}
               >
-                <Database size={15} /> Create backup now
+                <Database size={15} /> <span className="cap-trim">Create backup now</span>
               </button>
             </div>
 
@@ -332,7 +402,7 @@ export function SettingsView() {
                       className="btn small"
                       onClick={() => restore(`the backup from ${backupTime(b)}`, () => api.restoreBackup(b.file).then(() => true))}
                     >
-                      <Restore size={14} /> Restore
+                      <Restore size={14} /> <span className="cap-trim">Restore</span>
                     </button>
                   </li>
                 ))}
@@ -347,8 +417,8 @@ export function SettingsView() {
                 </button>
               )}
               <span className="spacer" />
-              <button className="btn" onClick={() => restore('the backup file you choose next', () => api.restoreBackupFromFile(), 'Choose file…')}>
-                <Folder size={15} /> Restore from file…
+              <button className="btn" onClick={() => restore('the backup file you choose next', () => api.restoreBackupFromFile(), 'Choose file')}>
+                <Folder size={15} /> <span className="cap-trim">Restore from file</span>
               </button>
             </div>
           </section>

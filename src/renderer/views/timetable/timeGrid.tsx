@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { timeToMinutes } from '../../../shared/dates';
-import { Check } from '../../components/Icons';
+import { Check, More } from '../../components/Icons';
 import { HOUR_PX, type WeekLayout } from './layout';
 import type { WeekContext } from './weekContext';
 
@@ -66,7 +66,7 @@ export function renderTimeGrid(L: WeekLayout, ctx: WeekContext) {
                   title="More"
                   onClick={(ev) => lectureMenu(ev, o)}
                 >
-                  ⋯
+                  <More size={14} />
                 </span>
               </button>
             );

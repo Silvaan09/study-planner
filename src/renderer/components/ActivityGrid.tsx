@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { addDays, formatDate, weeksBetween, type ISODate } from '../../shared/dates';
-import type { ActivityDay, Id, Subject } from '../../shared/types';
+import type { ActivityDay, Id, StudyPeriod, Subject } from '../../shared/types';
 import { activityCell, ACTIVITY_LEVELS } from '../activity';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -14,9 +14,20 @@ interface Hover {
 
 /**
  * A semester day by day, like a contribution graph: one square per day (columns = weeks, rows = Mon–Sun), the fuller
- * the more of that day's lectures and exercise sessions are done. Hovering shows each subject's share.
+ * the more of that day's lectures and exercise sessions are done. Days of the exam study period use the study colour
+ * instead of green. Hovering shows each subject's share.
  */
-export function ActivityGrid({ days, subjects, today }: { days: ActivityDay[]; subjects: Subject[]; today: ISODate }) {
+export function ActivityGrid({
+  days,
+  subjects,
+  today,
+  studyPeriod,
+}: {
+  days: ActivityDay[];
+  subjects: Subject[];
+  today: ISODate;
+  studyPeriod: StudyPeriod | null;
+}) {
   const [hover, setHover] = useState<Hover | null>(null);
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const subjectById = useMemo(() => new Map<Id, Subject>(subjects.map((s) => [s.id, s])), [subjects]);
@@ -55,13 +66,13 @@ export function ActivityGrid({ days, subjects, today }: { days: ActivityDay[]; s
                 const date = addDays(w, i);
                 const day = byDate.get(date);
                 if (!day) return <span key={date} className="ag-cell ag-none" aria-hidden />;
-                const cell = activityCell(day, today);
+                const cell = activityCell(day, today, studyPeriod);
                 return (
                   <span
                     key={date}
                     role="gridcell"
-                    aria-label={`${formatDate(date, { weekday: true })}: ${cell.label}`}
-                    className={`ag-cell ag-l${cell.level} ${cell.future ? 'ag-future' : ''} ${date === today ? 'ag-today' : ''}`}
+                    aria-label={`${formatDate(date, { weekday: true })}${cell.study ? ' (exam study period)' : ''}: ${cell.label}`}
+                    className={`ag-cell ag-l${cell.level} ${cell.study ? 'ag-study' : ''} ${cell.future ? 'ag-future' : ''} ${date === today ? 'ag-today' : ''}`}
                     onMouseEnter={(e) => {
                       const el = e.currentTarget;
                       setHover({ day, x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop });
@@ -71,26 +82,52 @@ export function ActivityGrid({ days, subjects, today }: { days: ActivityDay[]; s
               }),
             )}
           </div>
-          {hover && <ActivityTooltip hover={hover} today={today} subjectById={subjectById} />}
+          {hover && <ActivityTooltip hover={hover} today={today} studyPeriod={studyPeriod} subjectById={subjectById} />}
         </div>
       </div>
+      {/* One scale per kind of week: green for the semester, the study colour for the exam study period (if any). */}
       <div className="ag-legend" aria-hidden>
-        <span>Done:</span>
-        <span>none</span>
-        {[0, ...ACTIVITY_LEVELS].map((l) => (
-          <span key={l} className={`ag-cell ag-l${l}`} />
-        ))}
-        <span>all</span>
-        <span className="ag-cell ag-future ag-l0" />
-        <span>upcoming</span>
+        <LegendScale label={studyPeriod ? 'Semester' : 'Done:'} study={false} upcoming />
+        {studyPeriod && <LegendScale label="Exam study period" study upcoming={false} />}
       </div>
     </div>
   );
 }
 
-function ActivityTooltip({ hover, today, subjectById }: { hover: Hover; today: ISODate; subjectById: Map<Id, Subject> }) {
+function LegendScale({ label, study, upcoming }: { label: string; study: boolean; upcoming: boolean }) {
+  return (
+    <>
+      <span className="ag-legend-label">{label}</span>
+      <span className="ag-legend-scale">
+        <span>none</span>
+        {[0, ...ACTIVITY_LEVELS].map((l) => (
+          <span key={l} className={`ag-cell ag-l${l} ${study ? 'ag-study' : ''}`} />
+        ))}
+        <span>all</span>
+        {upcoming && (
+          <>
+            <span className="ag-cell ag-future ag-l0" />
+            <span>upcoming</span>
+          </>
+        )}
+      </span>
+    </>
+  );
+}
+
+function ActivityTooltip({
+  hover,
+  today,
+  studyPeriod,
+  subjectById,
+}: {
+  hover: Hover;
+  today: ISODate;
+  studyPeriod: StudyPeriod | null;
+  subjectById: Map<Id, Subject>;
+}) {
   const { day } = hover;
-  const cell = activityCell(day, today);
+  const cell = activityCell(day, today, studyPeriod);
   const rows = [...day.subjects].sort((a, b) => (subjectById.get(a.subjectId)?.name ?? '').localeCompare(subjectById.get(b.subjectId)?.name ?? ''));
   return (
     // Centred over the day, except near the left edge, where it would stick out.
@@ -99,6 +136,7 @@ function ActivityTooltip({ hover, today, subjectById }: { hover: Hover; today: I
         <strong>{formatDate(day.date, { weekday: true, year: true })}</strong>
         <span>{cell.label}</span>
       </div>
+      {cell.study && <span className="ag-tip-study">Exam study period</span>}
       {rows.map((r) => {
         const s = subjectById.get(r.subjectId);
         return (

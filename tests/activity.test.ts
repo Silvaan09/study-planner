@@ -28,4 +28,12 @@ describe('activity grid cells', () => {
     expect(activityCell(day('2026-10-15'), today)).toMatchObject({ future: true, label: 'Nothing planned' });
     expect(activityCell(day('2026-10-15', [2, 2]), today)).toMatchObject({ level: 4, future: false });
   });
+
+  it('marks days of the exam study period, which otherwise fill the same way', () => {
+    const period = { startDate: '2026-12-21', endDate: '2027-02-01' };
+    expect(activityCell(day('2026-12-20', [1, 1]), '2027-01-10', period)).toMatchObject({ study: false, level: 4 });
+    expect(activityCell(day('2026-12-21', [1, 2]), '2027-01-10', period)).toMatchObject({ study: true, level: 2 });
+    expect(activityCell(day('2027-02-01', [0, 1]), '2027-01-10', period)).toMatchObject({ study: true, future: true });
+    expect(activityCell(day('2026-12-21'), '2027-01-10')).toMatchObject({ study: false });
+  });
 });

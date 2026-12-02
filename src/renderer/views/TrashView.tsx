@@ -72,7 +72,7 @@ export function TrashView() {
         </div>
         <span className="spacer" />
         <button className="btn btn-ghost-danger" onClick={emptyAll} disabled={!data?.length}>
-          <X size={15} /> Empty trash
+          <X size={15} /> <span className="cap-trim">Empty trash</span>
         </button>
       </header>
 
@@ -95,7 +95,7 @@ export function TrashView() {
               </div>
             </div>
             <button className="btn" onClick={() => restore(t)}>
-              <Restore size={14} /> Restore
+              <Restore size={14} /> <span className="cap-trim">Restore</span>
             </button>
             <button className="btn btn-ghost-danger" onClick={() => purge(t)}>
               Delete permanently
