@@ -118,7 +118,7 @@ export function TodayView({
     const end = timeToMinutes(o.endTime);
     const state = o.completed ? 'done' : nowMin >= end ? 'missed' : nowMin >= start ? 'live' : '';
     return (
-      <div key={`l${o.lectureId}`} className={`today-row lecture-row ${state}`} style={{ '--c': colorOf(o.subjectId) } as CSSProperties}>
+      <div key={`l${o.lectureId}`} className={`today-row with-bar lecture-row ${state}`} style={{ '--c': colorOf(o.subjectId) } as CSSProperties}>
         <span className="today-time">
           {o.startTime}
           <small>{o.endTime}</small>
@@ -144,7 +144,7 @@ export function TodayView({
   };
 
   const examRowToday = (x: Exam) => (
-    <button key={`x${x.id}`} className="today-row exam-row" style={{ '--c': colorOf(x.subjectId) } as CSSProperties} onClick={() => openExam(x.id)}>
+    <button key={`x${x.id}`} className="today-row with-bar exam-row" style={{ '--c': colorOf(x.subjectId) } as CSSProperties} onClick={() => openExam(x.id)}>
       <span className="today-time">{x.startTime ?? '—'}{x.endTime && <small>{x.endTime}</small>}</span>
       <span className="today-main">
         <span className="today-title">
@@ -176,7 +176,7 @@ export function TodayView({
     const status = sessionStatus(e, today);
     const sessions = e.plannedDates.length;
     return (
-      <div key={`t${e.id}`} className={`today-task status-${status}`} style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
+      <div key={`t${e.id}`} className={`today-task with-bar status-${status}`} style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
         <div className="today-row">
           <button
             className="status-btn"
@@ -339,7 +339,7 @@ export function TodayView({
                   }
                 >
                   {v.overdue.map((e) => (
-                    <div key={e.id} className="today-row compact-row" style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
+                    <div key={e.id} className="today-row with-bar compact-row" style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
                       <button className="check-btn" onClick={() => void progress.settle(e)} title={e.deadlineDate ? 'Mark as handed in' : 'Mark as done'}>
                         <Check size={14} />
                       </button>
@@ -375,7 +375,7 @@ export function TodayView({
 
               <Card title="Due in the next 7 days" icon={<Flag size={16} />}>
                 {v.dueSoon.map((e) => (
-                  <div key={e.id} className={`today-row compact-row status-${e.status}`} style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
+                  <div key={e.id} className={`today-row with-bar compact-row status-${e.status}`} style={{ '--c': colorOf(e.subjectId) } as CSSProperties}>
                     <button
                       className="status-btn"
                       onClick={() => void progress.setStage(e, NEXT_STAGE[exerciseStage(e)])}

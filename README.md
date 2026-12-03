@@ -23,7 +23,7 @@ Windows desktop app · works fully offline · your data stays on your PC
 - **Deadlines on their own.** Sign-ups and other things with nothing to work on can have just a deadline.
 - **All your semesters, grades and credits.** Enter each subject's credits and grade (Swiss 1–6) or pass/fail result, and the Semesters page shows your average per semester and overall, the credits you've earned, and a day-by-day grid of each semester so you can see at a glance where you fell behind.
 - **Zoom in on one subject.** Click a subject and everything else fades out, so you can see where you stand in it.
-- **Light or dark, your choice.** Three themes in Settings: Paper (light), Slate (the default dark) and Obsidian (near-black).
+- **Make it yours.** Three themes in Settings: Paper (light), Slate (the default dark) and Obsidian (near-black). Pick how the subject colours show on cards, and which hours the timetable shows.
 - **Fits a smaller window.** Not maximized? The timetable switches to compact cards and a one-line header, so your week stays readable next to other windows.
 - **Checking things off feels good.** A soft ding for every lecture and exercise, confetti when your week is done.
 - **Your data stays yours.** Everything lives offline on your PC, with daily backups you can restore with one click, a trash bin for anything you delete, and updates that install themselves without touching your data. It can start with Windows, waiting in the taskbar.

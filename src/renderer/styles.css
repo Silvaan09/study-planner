@@ -146,16 +146,20 @@
   letter-spacing: -0.02em;
 }
 [data-theme='obsidian'] .lecture {
+  --bar-w: 3px;
   border-radius: 4px;
-  border-left-width: 3px;
 }
 /* Outlined lectures: near-black fill and a coloured hairline; the subject colour frames the card instead of filling it. */
+/* Like .lecture.missed: framed on the top, right and bottom only, so the subject bar is the left edge. */
 [data-theme='obsidian'] .lecture:not(.completed) {
-  background: color-mix(in srgb, var(--c) 7%, var(--bg));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+  --lec-bg: color-mix(in srgb, var(--c) 7%, var(--bg));
+  --ring: color-mix(in srgb, var(--c) 55%, var(--lec-bg));
+  background: var(--lec-bg);
+  box-shadow: inset 0 1px 0 var(--ring), inset -1px 0 0 var(--ring), inset 0 -1px 0 var(--ring);
 }
 [data-theme='obsidian'] .lecture.missed:not(.completed) {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 65%, transparent);
+  --ring: color-mix(in srgb, var(--warn) 65%, var(--lec-bg));
+  box-shadow: inset 0 1.5px 0 var(--ring), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring);
 }
 [data-theme='obsidian'] .lecture:not(.completed) .lec-title {
   color: color-mix(in srgb, var(--c) 35%, #fff);
@@ -163,8 +167,9 @@
 [data-theme='obsidian'] .ex-chip {
   border-radius: 4px;
 }
-[data-theme='obsidian'] .ex-chip.planned {
-  border-left-width: 3px;
+[data-theme='obsidian'] .ex-chip.planned,
+[data-theme='obsidian'] .ex-chip.due {
+  --bar-w: 3px;
 }
 [data-theme='obsidian'] .card,
 [data-theme='obsidian'] .subject-card,
@@ -172,7 +177,7 @@
   border-radius: 6px;
 }
 [data-theme='obsidian'] .subject-card {
-  border-top-width: 2px;
+  --bar-w: 2px;
 }
 [data-theme='obsidian'] .modal {
   border-radius: 8px;
@@ -270,6 +275,74 @@ code {
   border-radius: 10px;
   border: 2px solid transparent;
   background-clip: padding-box;
+}
+
+/* ------------------------------------------------------------------ colour bars */
+/* The subject's colour bar on cards and rows: `.with-bar` (left edge) or `.with-bar.bar-top` (top edge, Manage
+   subjects), drawn by ::before in the style picked in Settings → Appearance (barStyle.ts: data-bars on <html>; the
+   setting's samples are `.bar-sample[data-bars]`, which wins over <html> for what's inside it):
+   - taper (default): a thick border on a layer in the card's own outline shape, so it runs round the corners and thins
+     out to nothing (a border-left on the card itself was cut off where it met the thin outline);
+   - edge: that layer filled to the bar's width, straight on the inside;
+   - stripe: a rounded stripe inside the card, which keeps its outline all round.
+   Each element keeps a uniform outline, sets --bar-w (bar width) and --bar-edge (its outline's width) where they differ
+   from the defaults, and adds --bar-room to its padding on the bar's side: taper/edge leave the text where a plain
+   border-left would, stripe makes room for the stripe and the gap before it. --bar-c is the bar's colour. */
+:where(.with-bar) {
+  --bar-c: var(--c, var(--border-strong));
+  --bar-w: 4px;
+  --bar-edge: 1px;
+  --bar-inset: 3px;
+  --bar-room: calc(var(--bar-w) - var(--bar-edge));
+  position: relative;
+}
+.with-bar::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--bar-edge));
+  border-radius: inherit;
+  border-left: var(--bar-w) solid var(--bar-c);
+  pointer-events: none;
+}
+.with-bar.bar-top::before {
+  border-left: 0;
+  border-top: var(--bar-w) solid var(--bar-c);
+}
+:is(:root[data-bars='edge'] .with-bar:not(.bar-sample *), .bar-sample[data-bars='edge'] .with-bar)::before {
+  border: 0;
+  background: linear-gradient(to right, var(--bar-c) var(--bar-w), transparent var(--bar-w));
+}
+:is(:root[data-bars='edge'] .with-bar:not(.bar-sample *), .bar-sample[data-bars='edge'] .with-bar).bar-top::before {
+  background: linear-gradient(to bottom, var(--bar-c) var(--bar-w), transparent var(--bar-w));
+}
+:is(:root[data-bars='stripe'] .with-bar:not(.bar-sample *), .bar-sample[data-bars='stripe'] .with-bar) {
+  --bar-room: calc(var(--bar-inset) + var(--bar-w));
+}
+:is(:root[data-bars='stripe'] .with-bar:not(.bar-sample *), .bar-sample[data-bars='stripe'] .with-bar)::before {
+  inset: var(--bar-inset) auto var(--bar-inset) var(--bar-inset);
+  width: var(--bar-w);
+  border: 0;
+  border-radius: var(--bar-w);
+  background: var(--bar-c);
+}
+:is(:root[data-bars='stripe'] .with-bar:not(.bar-sample *), .bar-sample[data-bars='stripe'] .with-bar).bar-top::before {
+  inset: var(--bar-inset) 12px auto;
+  width: auto;
+  height: var(--bar-w);
+}
+/* The stripe sits inside, so outlined lectures are framed all round (the other styles leave the left side to the bar). */
+:is(:root[data-bars='stripe'] .lecture:not(.bar-sample *), .bar-sample[data-bars='stripe'] .lecture).missed {
+  box-shadow: inset 0 0 0 1.5px var(--ring);
+}
+[data-theme='obsidian'] :is(:root[data-bars='stripe'] .lecture:not(.bar-sample *), .bar-sample[data-bars='stripe'] .lecture):not(.completed) {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+[data-theme='obsidian'] :is(:root[data-bars='stripe'] .lecture:not(.bar-sample *), .bar-sample[data-bars='stripe'] .lecture).missed:not(.completed) {
+  box-shadow: inset 0 0 0 1.5px var(--ring);
+}
+/* Today: the exercise's row next to the stripe gets round corners on both sides. */
+:root[data-bars='stripe'] .today-task > .today-row {
+  border-radius: 8px;
 }
 
 /* ------------------------------------------------------------------ buttons & inputs */
@@ -1050,6 +1123,86 @@ textarea.input {
   color: var(--text-3);
   font-size: 12.5px;
 }
+/* A row with more below its text (Settings → Timetable): the icon stays level with the title and hint. */
+.setting-row.top {
+  align-items: flex-start;
+}
+.setting-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setting-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+/* Settings → Timetable → Visible hours: two handles on one track, 00:00–24:00. The track is inset by a handle's radius
+   so the handles stay inside at either end. */
+.hour-range {
+  margin: 10px 0 2px;
+  padding: 0 9px;
+}
+.hr-track {
+  position: relative;
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+}
+.hr-track.dragging {
+  cursor: grabbing;
+}
+.hr-rail,
+.hr-fill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+}
+.hr-rail {
+  left: 0;
+  right: 0;
+  background: var(--surface-3);
+}
+.hr-fill {
+  background: var(--accent);
+}
+.hr-handle {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: grab;
+  transition: box-shadow 0.12s;
+}
+.hr-handle:hover,
+.hr-handle.active {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.hr-handle.active {
+  cursor: grabbing;
+}
+.hr-marks {
+  position: relative;
+  height: 16px;
+  margin-top: 2px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.hr-marks > span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
 /* Toggle switch on a native checkbox (keeps keyboard and label behaviour). */
 .switch {
   appearance: none;
@@ -1489,16 +1642,14 @@ textarea.input {
   position: relative;
 }
 .ex-chip.planned {
-  padding: 5px 6px 5px 5px;
+  padding: 5px 6px 5px calc(5px + var(--bar-room));
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--c);
   box-shadow: var(--shadow-sm);
   cursor: grab;
 }
 .ex-chip.planned:hover {
   border-color: var(--border-strong);
-  border-left-color: var(--c);
   box-shadow: var(--shadow);
 }
 .ex-chip.planned.dragging {
@@ -1506,7 +1657,6 @@ textarea.input {
 }
 .ex-chip.planned.overdue {
   border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
-  border-left-color: var(--c);
   background: color-mix(in srgb, var(--danger) 5%, var(--surface));
 }
 .status-btn {
@@ -1583,12 +1733,12 @@ textarea.input {
   color: var(--text-3);
 }
 .ex-chip.planned.status-completed {
+  --bar-c: color-mix(in srgb, var(--c) 45%, var(--border));
   background: var(--surface-2);
   box-shadow: none;
-  border-left-color: color-mix(in srgb, var(--c) 45%, var(--border));
 }
 .ex-chip.due {
-  padding: 3px 7px;
+  padding: 3px 7px 3px calc(4px + var(--bar-room));
   border: 1px dashed color-mix(in srgb, var(--danger) 60%, var(--border));
   background: var(--danger-soft);
   color: var(--danger);
@@ -1596,16 +1746,6 @@ textarea.input {
 .ex-chip.due .ex-title {
   color: var(--text);
   font-weight: 600;
-}
-/* The subject bar: a layer in the card's own outline shape with only its left edge painted, so the bar's corners
-   follow the outline exactly (a separate rounded bar left a notch where its curve was cut off). */
-.ex-chip.due::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  background: linear-gradient(to right, var(--c) 4px, transparent 4px);
-  pointer-events: none;
 }
 .ex-chip.due.handed-in {
   background: var(--surface-2);
@@ -1626,18 +1766,10 @@ textarea.input {
   color: var(--success);
 }
 .ex-chip.due.overdue {
-  border-style: solid;
-  border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
-}
-/* The bar also covers the outer ring (1px outside the card), so no red shows to its left. */
-.ex-chip.due.overdue::before {
-  inset: -2px;
-  border-radius: 8px;
-  background: linear-gradient(to right, var(--c) 5px, transparent 5px);
-}
-[data-theme='obsidian'] .ex-chip.due.overdue::before {
-  border-radius: 5px;
+  /* A 2px frame (1px less padding keeps the text put). */
+  --bar-edge: 2px;
+  padding: 2px 6px 2px calc(4px + var(--bar-room));
+  border: 2px solid var(--danger);
 }
 
 /* Previous, current and next week side by side on a track moved with a transform (see TimetableView). The carousel
@@ -1754,6 +1886,7 @@ textarea.input {
 
 /* lectures */
 .lecture {
+  --lec-bg: color-mix(in srgb, var(--c) var(--mix), var(--surface));
   position: absolute;
   z-index: 1;
   /* Buttons center their content vertically by default; keep everything at the top. */
@@ -1762,11 +1895,11 @@ textarea.input {
   justify-content: flex-start;
   align-items: stretch;
   height: var(--h);
-  padding: 4px 7px 4px 9px;
+  padding: 4px 7px 4px calc(9px + var(--bar-room));
   border-radius: 8px;
   border: 0;
-  border-left: 4px solid var(--c);
-  background: color-mix(in srgb, var(--c) var(--mix), var(--surface));
+  --bar-edge: 0px;
+  background: var(--lec-bg);
   color: var(--text);
   text-align: left;
   overflow: hidden;
@@ -1840,7 +1973,7 @@ textarea.input {
     color-mix(in srgb, var(--c) var(--mix-done), var(--surface)) 0 6px,
     var(--surface) 6px 12px
   );
-  border-left-color: color-mix(in srgb, var(--c) 40%, var(--border));
+  --bar-c: color-mix(in srgb, var(--c) 40%, var(--border));
   box-shadow: none;
   outline: 1px dashed var(--border-strong);
   outline-offset: -1px;
@@ -1858,15 +1991,19 @@ textarea.input {
   border-color: var(--success);
   color: #fff;
 }
+/* Amber frame on the top, right and bottom only: the subject bar is the left edge (a ring all round drew a line
+   beside the bar; the Rounded stripe bars get one all round, see "colour bars"). Mixed into the card's own colour
+   rather than transparent, so the corners where two sides overlap don't come out darker. */
 .lecture.missed {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 55%, transparent);
+  --ring: color-mix(in srgb, var(--warn) 55%, var(--lec-bg));
+  box-shadow: inset 0 1.5px 0 var(--ring), inset -1.5px 0 0 var(--ring), inset 0 -1.5px 0 var(--ring);
 }
 .lecture.short {
   padding-top: 2px;
   padding-bottom: 2px;
 }
 .lecture.narrow {
-  padding: 3px 4px 3px 6px;
+  padding: 3px 4px 3px calc(6px + var(--bar-room));
 }
 .lecture.narrow .lec-title {
   font-size: 12px;
@@ -1944,16 +2081,14 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 10px 12px 10px calc(12px + var(--bar-room));
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--c, var(--border-strong));
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
 }
 .out-item.overdue {
   border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
-  border-left-color: var(--c);
   background: color-mix(in srgb, var(--danger) 4%, var(--surface));
 }
 .out-main {
@@ -2082,29 +2217,43 @@ textarea.input {
   padding: 0 24px;
 }
 .subject-card {
+  --bar-w: 5px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 5px solid var(--c);
   border-radius: 12px;
   box-shadow: var(--shadow-sm);
-  padding: 14px 16px 12px;
+  padding: calc(14px + var(--bar-room)) 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+/* Square, credits, result and buttons are centred on the name's first line (a 32px band, the buttons' height); a long
+   name wraps below them. */
 .subject-card header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
 }
 .subject-card h2 {
+  min-width: 0;
+  margin-top: 4px;
   font-size: 17px;
+  line-height: 24px;
+  overflow-wrap: break-word;
+  /* Capitals centred in each 24px line (see .cap-trim), so the first line is level with the square. */
+  text-box: trim-both cap alphabetic;
+  padding-block: calc((1lh - 1cap) / 2);
 }
 .subject-swatch {
+  flex: none;
   width: 14px;
   height: 14px;
+  margin-block: 9px;
   border-radius: 4px;
   background: var(--c);
+}
+.subject-card header .subject-meta {
+  height: 32px;
 }
 .subject-card h3 {
   font-size: 11px;
@@ -2282,29 +2431,24 @@ button.row-item:hover {
   font-size: 12.5px;
   line-height: 1.35;
 }
-/* Card style previews (Settings → Appearance): a narrow day column, two per row. */
-.card-style-picker {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 66%;
-}
-.card-style-preview {
-  container: tt / inline-size;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  height: 172px;
-  padding: 10px 0;
+/* Settings → Appearance → Colour bars: a To do card and a lecture drawn with the real card rules. */
+.bar-sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  height: 92px;
+  padding: 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: var(--surface-2);
+  background: var(--bg);
   overflow: hidden;
   pointer-events: none;
 }
-.csp-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 92px;
+.bar-sample .lecture {
+  position: relative;
+  z-index: auto;
+  height: 70px;
 }
 .theme-preview {
   display: flex;
@@ -2615,9 +2759,9 @@ button.row-item:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 8px 12px 8px calc(12px + var(--bar-room));
   border-radius: 8px;
-  border-left: 4px solid var(--c);
+  --bar-edge: 0px;
   background: color-mix(in srgb, var(--c) var(--mix), var(--surface));
   font-weight: 600;
 }
@@ -3174,9 +3318,7 @@ button.cl-box:hover {
 /* ------------------------------------------------------------------ narrow timetable: compact cards */
 /* Below 1150px (a window that isn't maximized) the To do and Due cards get compact: the circle / flag / exam icon sits
    in the top-left corner and the first line of text is indented around it; every line ends in "…" instead of wrapping
-   letter by letter. Two styles (Settings → Appearance): .cards-stacked (default: subject line, then the title over the
-   card's full width, due line, step count) and .cards-title (only the title next to the circle, and the step count).
-   The setting's previews are small containers with the same name, so they get these rules too. */
+   letter by letter. Subject line, then the title over the card's full width (two lines at most), due line, step count. */
 .timetable {
   container: tt / inline-size;
 }
@@ -3194,9 +3336,15 @@ button.cl-box:hover {
     font-size: 12px;
   }
   .ex-chip.planned {
-    padding: 2px 4px 3px 4px;
+    padding: 2px 4px 3px calc(4px + var(--bar-room));
   }
-  .ex-chip.due,
+  /* Text 7px from the card's left edge with Tapers smoothly / Full edge (see "colour bars"). */
+  .ex-chip.due {
+    padding: 2px 4px 3px calc(3px + var(--bar-room));
+  }
+  .ex-chip.due.overdue {
+    padding: 1px 3px 2px calc(3px + var(--bar-room));
+  }
   .ex-chip.exam {
     padding: 2px 4px 3px 6px;
   }
@@ -3210,7 +3358,15 @@ button.cl-box:hover {
     height: var(--icon);
     margin: 0;
   }
-  .ex-chip .due-check,
+  .ex-chip .status-btn {
+    left: calc(2px + var(--bar-room, 0px));
+  }
+  .ex-chip .due-check {
+    left: calc(1px + var(--bar-room, 0px));
+  }
+  .ex-chip.due.overdue .due-check {
+    top: 1px;
+  }
   .ex-chip.exam .exam-icon {
     left: 4px;
   }
@@ -3258,21 +3414,6 @@ button.cl-box:hover {
   }
   .cl-btn .cl-bar {
     display: none;
-  }
-
-  /* Title only: no subject line (the colour bar shows it) and no due line. */
-  .cards-title .ex-subject,
-  .cards-title .ex-meta {
-    display: none;
-  }
-  .cards-title .ex-title {
-    text-indent: calc(var(--icon) + 1px);
-  }
-  /* Centred on the title's first line, which is shorter than the icon. */
-  .cards-title .ex-chip .status-btn,
-  .cards-title .ex-chip .due-check,
-  .cards-title .ex-chip.exam .exam-icon {
-    top: 0.5px;
   }
 }
 .key-exam {
@@ -3381,10 +3522,14 @@ button.cl-box:hover {
   width: 100%;
   padding: 8px 8px 8px 10px;
   border: 0;
-  border-left: 3px solid var(--c, var(--border-strong));
   border-radius: 4px 8px 8px 4px;
   background: none;
   text-align: left;
+}
+.today-row.with-bar {
+  --bar-w: 3px;
+  --bar-edge: 0px;
+  padding-left: calc(10px + var(--bar-room));
 }
 button.today-row {
   cursor: pointer;
@@ -3476,8 +3621,19 @@ button.today-row {
 .compact-row.status-completed .status-btn {
   color: var(--success);
 }
+/* An exercise and its steps are one block: the subject bar sits on the block and runs down past the steps. */
+.today-task {
+  --bar-w: 3px;
+  --bar-edge: 0px;
+  padding-left: var(--bar-room);
+  border-radius: 4px;
+}
+.today-task > .today-row {
+  border-radius: 0 8px 8px 0;
+}
+/* Step boxes start where the title does. */
 .today-checklist {
-  padding: 0 0 6px 44px;
+  padding: 0 0 6px 38px;
 }
 .exam-row .today-time {
   color: var(--danger);

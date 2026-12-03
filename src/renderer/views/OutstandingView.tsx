@@ -130,7 +130,7 @@ export function OutstandingView({
                 const o = item.occurrence;
                 const s = subjectById.get(o.subjectId);
                 return (
-                  <div key={`l${o.lectureId}-${o.weekStart}`} className="out-item" style={{ '--c': s?.color } as CSSProperties}>
+                  <div key={`l${o.lectureId}-${o.weekStart}`} className="out-item with-bar" style={{ '--c': s?.color } as CSSProperties}>
                     <button className="check-btn" onClick={() => completeLecture(item)} title="Mark lecture as completed">
                       <Check size={14} />
                     </button>
@@ -154,7 +154,7 @@ export function OutstandingView({
               const left = -late;
               const sessionsDone = e.sessions.filter((x) => x.status === 'completed').length;
               return (
-                <div key={`e${e.id}`} className={`out-item ${item.overdue ? 'overdue' : ''}`} style={{ '--c': s?.color } as CSSProperties}>
+                <div key={`e${e.id}`} className={`out-item with-bar ${item.overdue ? 'overdue' : ''}`} style={{ '--c': s?.color } as CSSProperties}>
                   <select
                     className={`status-select status-${e.status}`}
                     value={exerciseStage(e)}

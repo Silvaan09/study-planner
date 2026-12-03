@@ -78,7 +78,7 @@ export function renderDueRow(L: WeekLayout, ctx: WeekContext) {
                   key={e.id}
                   role="button"
                   tabIndex={0}
-                  className={`ex-chip due ${e.handedIn ? 'handed-in' : ready ? 'ready' : ''} ${overdue ? 'overdue' : ''} ${dragging?.kind === 'deadline' && dragging.e.id === e.id ? 'dragging' : ''} ${dim(e.subjectId)}`}
+                  className={`ex-chip due with-bar ${e.handedIn ? 'handed-in' : ready ? 'ready' : ''} ${overdue ? 'overdue' : ''} ${dragging?.kind === 'deadline' && dragging.e.id === e.id ? 'dragging' : ''} ${dim(e.subjectId)}`}
                   style={{ '--c': colorOf(e.subjectId) } as CSSProperties}
                   draggable
                   onDragStart={(ev) => {

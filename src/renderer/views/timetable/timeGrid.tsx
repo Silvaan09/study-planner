@@ -37,7 +37,7 @@ export function renderTimeGrid(L: WeekLayout, ctx: WeekContext) {
             return (
               <button
                 key={o.lectureId}
-                className={`lecture ${o.completed ? 'completed' : past ? 'missed' : ''} ${height < 40 ? 'short' : ''} ${p.cols > 1 ? 'narrow' : ''} ${dim(o.subjectId)}`}
+                className={`lecture with-bar ${o.completed ? 'completed' : past ? 'missed' : ''} ${height < 40 ? 'short' : ''} ${p.cols > 1 ? 'narrow' : ''} ${dim(o.subjectId)}`}
                 style={
                   {
                     '--c': colorOf(o.subjectId),

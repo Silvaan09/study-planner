@@ -2,6 +2,23 @@
 
 Versions follow [semantic versioning](https://semver.org): **major** for changes you have to act on yourself or that remove features, **minor** for new features and visible UI changes (including automatic database migrations), **patch** for bug fixes and small tweaks.
 
+## 2.5.0 — 2026-12-03
+- **Choose your timetable's hours.** **Settings → Timetable → Visible hours** sets when your day starts and ends: drag the two handles anywhere between 00:00 and 24:00 (at least four hours apart). Lectures outside these hours still show, and the day grows to fit them. When you open a week, it starts 45 minutes after your first hour, unless that would hide lectures.
+
+![Settings → Timetable with the visible hours set from 07:00 to 21:00](https://raw.githubusercontent.com/Silvaan09/study-planner/v2.5.0/docs/screenshots/timetable-hours.png)
+
+- **Smoother colour bars, in three styles.** The subject's colour bar on cards and rows no longer looks cut off at the corners: it now runs round them and thins out. **Settings → Appearance → Colour bars** offers two more styles, **Rounded stripe** (a stripe inside the card) and **Full edge** (fills the card's rounded edge). Your choice applies everywhere: the timetable, Today, Outstanding, Trash and Manage subjects.
+
+![Settings → Appearance with the three themes and the three colour bar styles](https://raw.githubusercontent.com/Silvaan09/study-planner/v2.5.0/docs/screenshots/appearance.png)
+
+- **Deadlines look like the rest.** The colour bar on the cards in the timetable's "Due" row is now drawn exactly like the one on "To do" cards.
+- **Cleaner missed lectures.** The amber outline of a missed lecture no longer shows next to its colour bar: the bar covers the left edge completely. With **Rounded stripe**, the outline runs all the way round.
+- **Steps stay with their exercise.** Under **To do today** on the Today page, the colour bar runs down past an exercise's steps, so they read as one block.
+- **Tidier subject cards.** In **Manage subjects**, the coloured square always stays a square. A long subject name wraps onto more lines, with the square, credits and buttons lined up on its first line.
+- **One look for narrow windows.** The "Timetable in narrow windows" setting is gone. Compact cards always show the subject, the title, the due date and the steps (the former **Stacked** option).
+- Tests: the visible hours and the colour bar setting.
+- README: mentions the visible hours and the colour bar styles; screenshots retaken.
+
 ## 2.4.0 — 2026-12-02
 - **The timetable works in a smaller window.** When the window isn't maximized, the To do and Due cards get compact instead of squeezing their text into a column of single letters. Long titles end in "…" (hover a card to read all of it), and the To do and Due rows stay short, so the hours below stay in view. No more sideways scrollbars inside a day either. Maximized, everything looks as before.
 - **Choose how compact.** **Settings → Appearance → Timetable in narrow windows** lets you pick **Stacked** (subject, title, due date and steps) or **Title only** (just the title and the steps, the colour bar shows the subject).

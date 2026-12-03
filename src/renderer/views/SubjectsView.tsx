@@ -133,7 +133,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
             return (
               <article
                 key={subject.id}
-                className={`subject-card personal ${focus && focus.id !== subject.id ? 'dimmed' : ''}`}
+                className={`subject-card with-bar bar-top personal ${focus && focus.id !== subject.id ? 'dimmed' : ''}`}
                 style={{ '--c': subject.color } as CSSProperties}
               >
                 <header>
@@ -153,7 +153,7 @@ export function SubjectsView({ semester, focus, clearFocus }: { semester: Semest
             );
           }
           return (
-            <article key={subject.id} className={`subject-card ${focus && focus.id !== subject.id ? 'dimmed' : ''}`} style={{ '--c': subject.color } as CSSProperties}>
+            <article key={subject.id} className={`subject-card with-bar bar-top ${focus && focus.id !== subject.id ? 'dimmed' : ''}`} style={{ '--c': subject.color } as CSSProperties}>
               <header>
                 <span className="subject-swatch" />
                 <h2>{subject.name}</h2>

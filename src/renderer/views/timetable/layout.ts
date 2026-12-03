@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { addDays, timeToMinutes, type ISODate } from '../../../shared/dates';
 import type { LectureOccurrence, WeekData } from '../../../shared/types';
+import { DEFAULT_HOURS, type DayHours } from '../../timetableHours';
 
 export const HOUR_PX = 64;
 
@@ -41,11 +42,11 @@ function layoutDay(lectures: LectureOccurrence[]): Positioned[] {
 }
 
 /** What one week's grid needs from its data: the days, visible hours, lecture placement and column widths. */
-export function weekLayout(week: WeekData | undefined, weekStart: ISODate) {
+export function weekLayout(week: WeekData | undefined, weekStart: ISODate, hours: DayHours = DEFAULT_HOURS) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  // Visible hours: 07:00–21:00 by default (last row starts at 20:00), widened to fit this week's lectures.
-  let lo = 7 * 60;
-  let hi = 21 * 60;
+  // Visible hours: the setting (07:00–21:00 by default, last row starts at 20:00), widened to fit this week's lectures.
+  let lo = hours.start * 60;
+  let hi = hours.end * 60;
   for (const l of week?.lectures ?? []) {
     lo = Math.min(lo, timeToMinutes(l.startTime));
     hi = Math.max(hi, timeToMinutes(l.endTime));

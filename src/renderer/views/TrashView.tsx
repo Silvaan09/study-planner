@@ -86,7 +86,7 @@ export function TrashView() {
 
       <div className="trash-list">
         {(data ?? []).map((t) => (
-          <div key={t.id} className="trash-item">
+          <div key={t.id} className="trash-item with-bar">
             <span className="kind-tag">{KIND_LABEL[t.kind]}</span>
             <div className="out-main">
               <div className="out-title">{t.label}</div>

@@ -32,7 +32,7 @@ import { useSwipe } from './useSwipe';
 import { timetableMenus } from './menus';
 import { renderWeek } from './weekGrid';
 import type { WeekContext } from './weekContext';
-import { useCardStyle } from '../../cardStyle';
+import { useTimetableHours } from '../../timetableHours';
 
 export function TimetableView({
   semester,
@@ -50,7 +50,7 @@ export function TimetableView({
 }) {
   const ui = useUi();
   const actions = useActions();
-  const cards = useCardStyle();
+  const hours = useTimetableHours();
   const completing = useWeekCompletion(semester.id);
   const now = useNow();
   const today = todayISO(now);
@@ -89,18 +89,19 @@ export function TimetableView({
   const studyIndex = studyWeeks.indexOf(shownWeek);
 
   // The shown week and the weeks beside it (seen only while swiping).
-  const layout = useMemo(() => weekLayout(data, shownWeek), [data, shownWeek]);
+  const layout = useMemo(() => weekLayout(data, shownWeek, hours), [data, shownWeek, hours]);
   const { firstHour, lastHour } = layout;
   const prevWeek = byWeek.get(addDays(shownWeek, -7));
   const nextWeek = byWeek.get(addDays(shownWeek, 7));
-  const prevLayout = useMemo(() => weekLayout(prevWeek, addDays(shownWeek, -7)), [prevWeek, shownWeek]);
-  const nextLayout = useMemo(() => weekLayout(nextWeek, addDays(shownWeek, 7)), [nextWeek, shownWeek]);
+  const prevLayout = useMemo(() => weekLayout(prevWeek, addDays(shownWeek, -7), hours), [prevWeek, shownWeek, hours]);
+  const nextLayout = useMemo(() => weekLayout(nextWeek, addDays(shownWeek, 7), hours), [nextWeek, shownWeek, hours]);
   /** Set when a swipe lands on a neighbouring week: it keeps showing the same hours and doesn't slide in again. */
   const swipedTo = useRef<ISODate | null>(null);
   const swipedMinute = useRef<number | null>(null);
 
   // Once the new week's lectures are loaded, scroll so that as many of them as possible are fully visible
-  // (starting at 08:00 whenever that shows them all). Only on week change, not on every data refresh.
+  // (starting 45 minutes after the set start hour whenever that shows them all). Only on week change, not on every
+  // data refresh.
   const scrolledFor = useRef<string | null>(null);
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -119,12 +120,12 @@ export function TimetableView({
         gridStart: firstHour * 60,
         gridEnd: lastHour * 60,
         visible: ((el.clientHeight - stickyPx) / HOUR_PX) * 60,
-        preferred: 8 * 60 - 15,
+        preferred: hours.start * 60 + 45,
         pad: 15,
       },
     );
     el.scrollTop = ((top - firstHour * 60) / 60) * HOUR_PX;
-  }, [data, weekStart, semester.id, firstHour, lastHour]);
+  }, [data, weekStart, semester.id, firstHour, lastHour, hours.start]);
 
   // Keyboard: ← → switch weeks, T = today.
   useEffect(() => {
@@ -344,7 +345,7 @@ export function TimetableView({
         </div>
       )}
 
-      <div className={`timetable cards-${cards} ${dragging ? 'is-dragging' : ''}`} ref={timetableRef}>
+      <div className={`timetable ${dragging ? 'is-dragging' : ''}`} ref={timetableRef}>
         {dragging && (
           <>
             <div className={`tt-edge prev ${edge === -1 ? 'active' : ''}`} aria-hidden>

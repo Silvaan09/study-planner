@@ -101,7 +101,7 @@ export function SubjectDialog({ semesterId, subject, close }: { semesterId: Id; 
           <input type="color" className="swatch-custom" value={color} onChange={(e) => setColor(e.target.value)} title="Custom color" />
         </div>
       </Field>
-      <div className="subject-preview" style={{ '--c': color } as React.CSSProperties}>
+      <div className="subject-preview with-bar" style={{ '--c': color } as React.CSSProperties}>
         <span className="dot" /> {name || 'Subject'}
       </div>
       {!personal && (

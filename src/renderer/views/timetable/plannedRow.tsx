@@ -58,7 +58,7 @@ export function renderPlannedRow(L: WeekLayout, ctx: WeekContext) {
               return (
                 <div
                   key={e.id}
-                  className={`ex-chip planned status-${status} ${overdue ? 'overdue' : ''} ${dragging?.kind === 'planned' && dragging.e.id === e.id && dragging.from === d ? 'dragging' : ''} ${dim(e.subjectId)}`}
+                  className={`ex-chip planned with-bar status-${status} ${overdue ? 'overdue' : ''} ${dragging?.kind === 'planned' && dragging.e.id === e.id && dragging.from === d ? 'dragging' : ''} ${dim(e.subjectId)}`}
                   style={{ '--c': colorOf(e.subjectId) } as CSSProperties}
                   draggable
                   onDragStart={(ev) => {

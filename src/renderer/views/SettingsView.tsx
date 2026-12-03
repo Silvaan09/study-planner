@@ -5,8 +5,10 @@ import { playDing, setSoundEnabled, soundEnabled } from '../sound';
 import { useUpdateStatus } from '../updates';
 import { WhatsNewDialog } from '../components/WhatsNew';
 import { useRestartToUpdate } from '../components/UpdatingOverlay';
-import { Check, Database, Download, Folder, ListChecks, Power, Repeat, Restore, Sparkles, StatusIcon, Volume, VolumeOff } from '../components/Icons';
-import { CARD_STYLES, setCardStyle, useCardStyle, type CardStyle } from '../cardStyle';
+import { Check, Clock, Database, Download, Folder, Power, Restore, Sparkles, StatusIcon, Volume, VolumeOff } from '../components/Icons';
+import { BAR_STYLES, setBarStyle, useBarStyle, type BarStyle } from '../barStyle';
+import { HourRangeSlider } from '../components/HourRangeSlider';
+import { hourLabel, setTimetableHours, useTimetableHours } from '../timetableHours';
 import { Confirm } from '../ui';
 import { formatDate } from '../../shared/dates';
 import { changeTheme, currentTheme } from '../theme';
@@ -64,43 +66,24 @@ function ThemePreview({ t }: { t: ThemeInfo }) {
   );
 }
 
-/** Two cards in a narrow day column, drawn with the timetable's own compact rules (the preview is a `tt` container). */
-function CardStylePreview({ style }: { style: CardStyle }) {
-  const cards = [
-    { subject: 'Mathematics', title: 'Linear Algebra Sheet 05', meta: 'Due Fri 16 Oct', color: '#4f6bed', steps: null },
-    { subject: 'Physics', title: 'Lab Report 03', meta: 'Due Thu 22 Oct', color: '#f97316', steps: [2, 5] },
-  ];
+/** A To do card and a lecture with the bars drawn in `style` (the sample's own data-bars wins over the page's). */
+function BarStylePreview({ style }: { style: BarStyle }) {
   return (
-    <span className={`card-style-preview cards-${style}`} aria-hidden>
-      <span className="csp-cell">
-        {cards.map((c) => (
-          <span key={c.title} className="ex-chip planned status-not_started" style={{ '--c': c.color } as CSSProperties}>
-            <span className="status-btn">
-              <StatusIcon status="not_started" size={15} />
-            </span>
-            <span className="ex-text">
-              <span className="ex-subject">{c.subject}</span>
-              <span className="ex-title">
-                <Repeat size={11} className="series-icon" />
-                {c.title}
-              </span>
-              <span className="ex-meta">{c.meta}</span>
-              {c.steps && (
-                <span className="cl-btn">
-                  <span className="cl-progress">
-                    <ListChecks size={12} />
-                    <span className="cl-count">
-                      {c.steps[0]}/{c.steps[1]}
-                    </span>
-                    <span className="cl-bar">
-                      <span style={{ width: `${(c.steps[0] / c.steps[1]) * 100}%` }} />
-                    </span>
-                  </span>
-                </span>
-              )}
-            </span>
-          </span>
-        ))}
+    <span className="bar-sample" data-bars={style} aria-hidden>
+      <span className="ex-chip planned with-bar status-not_started" style={{ '--c': '#f97316' } as CSSProperties}>
+        <span className="status-btn">
+          <StatusIcon status="not_started" size={15} />
+        </span>
+        <span className="ex-text">
+          <span className="ex-subject">Physics</span>
+          <span className="ex-title">Lab Report</span>
+        </span>
+      </span>
+      <span className="lecture with-bar" style={{ '--c': '#14b8a6' } as CSSProperties}>
+        <span className="lec-body">
+          <span className="lec-title">Tutorial</span>
+          <span className="lec-meta">13:15–14:45</span>
+        </span>
       </span>
     </span>
   );
@@ -134,7 +117,8 @@ export function SettingsView() {
   const { data: info } = useLoad(() => api.appInfo(), []);
   const [sound, setSound] = useState(soundEnabled);
   const [theme, setTheme] = useState(currentTheme);
-  const cardStyle = useCardStyle();
+  const hours = useTimetableHours();
+  const bars = useBarStyle();
   const update = useUpdateStatus();
   const restartToUpdate = useRestartToUpdate();
   const { data: backups } = useLoad(() => api.listBackups(), []);
@@ -190,7 +174,7 @@ export function SettingsView() {
       <header className="view-header">
         <div className="week-title">
           <h1>Settings</h1>
-          <div className="week-sub">Appearance, sounds, startup, updates, and where your study data is stored</div>
+          <div className="week-sub">Appearance, timetable, sounds, startup, updates, and where your study data is stored</div>
         </div>
       </header>
 
@@ -225,30 +209,49 @@ export function SettingsView() {
             ))}
           </div>
 
-          <h3 className="card-subtitle">Timetable in narrow windows</h3>
-          <p className="muted small">When the window is too narrow for the full cards, for example when it isn't maximized, the To do and Due cards get compact.</p>
-          <div className="theme-picker card-style-picker" role="radiogroup" aria-label="Cards in narrow windows">
-            {CARD_STYLES.map((c) => (
+          <h3 className="card-subtitle">Colour bars</h3>
+          <p className="muted small">How a subject's colour shows on its cards in the timetable, Today, Outstanding and Manage subjects.</p>
+          <div className="theme-picker" role="radiogroup" aria-label="Colour bars">
+            {BAR_STYLES.map((b) => (
               <button
-                key={c.id}
+                key={b.id}
                 type="button"
                 role="radio"
-                aria-checked={cardStyle === c.id}
-                className={`theme-option ${cardStyle === c.id ? 'selected' : ''}`}
-                onClick={() => setCardStyle(c.id)}
+                aria-checked={bars === b.id}
+                className={`theme-option ${bars === b.id ? 'selected' : ''}`}
+                onClick={() => setBarStyle(b.id)}
               >
-                <CardStylePreview style={c.id} />
+                <BarStylePreview style={b.id} />
                 <span className="theme-name">
-                  {c.name}
-                  {cardStyle === c.id && (
+                  {b.name}
+                  {bars === b.id && (
                     <span className="theme-check">
                       <Check size={13} />
                     </span>
                   )}
                 </span>
-                <span className="theme-desc">{c.description}</span>
+                <span className="theme-desc">{b.description}</span>
               </button>
             ))}
+          </div>
+        </section>
+
+        <section className="info-card">
+          <h2 className="card-title">Timetable</h2>
+          <div className="setting-row top">
+            <span className="setting-icon">
+              <Clock size={18} />
+            </span>
+            <div className="setting-text">
+              <span className="setting-head">
+                <strong>Visible hours</strong>
+                <span className="setting-value">
+                  {hourLabel(hours.start)} – {hourLabel(hours.end)}
+                </span>
+              </span>
+              <small>Lectures outside these hours still show: the day grows to fit them.</small>
+              <HourRangeSlider value={hours} onChange={setTimetableHours} />
+            </div>
           </div>
         </section>
 
