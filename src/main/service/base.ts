@@ -1,5 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import { formatDate, isValidISODate, weekday, type ISODate } from '../../shared/dates';
+import { isValidISODate, weekday, type ISODate } from '../../shared/dates';
 import type { Id, TrashKind } from '../../shared/types';
 
 /** An error caused by invalid user input; its message is shown to the user as-is. */
@@ -93,18 +93,13 @@ export class ServiceBase {
     return d;
   }
 
-  /** Planned dates must all be on or before the deadline (if there is one); without planned days a deadline is needed. */
+  /**
+   * Without planned days a deadline is needed. Planned days may lie after the deadline (a late session: catching up),
+   * which the UI marks (`daysLate`).
+   */
   protected checkPlanned(planned: ISODate[], deadline: ISODate | null, title?: string): void {
-    if (planned.length === 0) {
-      if (deadline === null) throw new UserError(`Plan at least one day to work on ${title ? `"${title}"` : 'it'}, or set a deadline.`);
-      return;
-    }
-    const latest = planned[planned.length - 1];
-    if (deadline !== null && latest > deadline) {
-      const who = title ? ` for "${title}"` : '';
-      throw new UserError(
-        `The planned date${who} (${formatDate(latest, { weekday: true })}) can't be after the deadline (${formatDate(deadline, { weekday: true })}).`,
-      );
+    if (planned.length === 0 && deadline === null) {
+      throw new UserError(`Plan at least one day to work on ${title ? `"${title}"` : 'it'}, or set a deadline.`);
     }
   }
 

@@ -115,7 +115,6 @@ export class ExerciseUpdateService extends ExerciseService {
         if (e.deadlineDate && t.deadlineDate) return addDays(t.deadlineDate, diffDays(e.deadlineDate, c.deadlineDate));
         return addDays(c.deadlineDate, step * (t.sequenceNumber! - e.sequenceNumber!));
       };
-      const invalid: string[] = [];
       const undated: string[] = [];
       const updates: Exercise[] = [];
       const checklistWrites = new Map<Id, ChecklistItemInput[]>();
@@ -145,7 +144,6 @@ export class ExerciseUpdateService extends ExerciseService {
           if (c.handedIn !== undefined) u.handedIn = c.handedIn;
           applyProgress(u, c, steps);
         } else u.status = promoted(u.status, u.sessions, steps);
-        if (u.deadlineDate !== null && u.plannedDates[u.plannedDates.length - 1] > u.deadlineDate) invalid.push(u.title);
         if (u.plannedDates.length === 0 && u.deadlineDate === null) undated.push(u.title);
         updates.push(u);
       }
@@ -153,13 +151,6 @@ export class ExerciseUpdateService extends ExerciseService {
         throw new UserError(
           `This change would leave ${undated.slice(0, 5).join(', ')}${undated.length > 5 ? ` and ${undated.length - 5} more` : ''} ` +
             'without a planned day or a deadline. Nothing was changed.',
-        );
-      }
-      if (invalid.length > 0) {
-        throw new UserError(
-          `This change would put the planned date after the deadline for: ${invalid.slice(0, 5).join(', ')}` +
-            (invalid.length > 5 ? ` and ${invalid.length - 5} more` : '') +
-            '. Nothing was changed.',
         );
       }
       for (const u of updates) this.writeExercise(u);
@@ -233,7 +224,6 @@ export class ExerciseUpdateService extends ExerciseService {
       const to = this.date(toDate, 'Planned date');
       if (!e.plannedDates.includes(from)) throw new UserError('This planned date no longer exists; the exercise was changed in the meantime.');
       if (from === to) return e;
-      this.checkPlanned([to], e.deadlineDate, e.title);
       const plannedDates = [...new Set(e.plannedDates.map((d) => (d === from ? to : d)))].sort();
       const moved = sessionStatus(e, from);
       const target = e.sessions.find((s) => s.date === to);

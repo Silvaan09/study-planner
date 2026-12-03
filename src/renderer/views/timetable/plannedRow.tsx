@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import { diffDays, formatDate } from '../../../shared/dates';
-import { EXERCISE_STATUS_LABEL, exerciseDueBy } from '../../../shared/types';
+import { EXERCISE_STATUS_LABEL, daysLate, exerciseDueBy } from '../../../shared/types';
 import { ChecklistProgress } from '../../components/Checklist';
-import { Repeat, StatusIcon } from '../../components/Icons';
+import { Alert, Repeat, StatusIcon } from '../../components/Icons';
 import type { WeekLayout } from './layout';
 import type { WeekContext } from './weekContext';
 
@@ -12,10 +12,8 @@ export function renderPlannedRow(L: WeekLayout, ctx: WeekContext) {
     today,
     dayClass,
     dropProps,
-    canDrop,
     dragging,
     setDragging,
-    dropDay,
     setDropDay,
     colorOf,
     subjectName,
@@ -51,7 +49,10 @@ export function renderPlannedRow(L: WeekLayout, ctx: WeekContext) {
             {list.map((e) => {
               // This card is one session: its own progress, not the exercise's.
               const status = cardStatus(e, d);
-              const overdue = status !== 'completed' && e.status !== 'completed' && exerciseDueBy(e) < today;
+              // A session after the deadline (catching up) shows how late it is in amber; until its own day has passed
+              // it's the plan to catch up, not overdue (the deadline card still is).
+              const late = daysLate(e, d);
+              const overdue = status !== 'completed' && e.status !== 'completed' && exerciseDueBy(e) < today && !(late > 0 && d >= today);
               const dueIn = e.deadlineDate === null ? null : diffDays(d, e.deadlineDate);
               const sessions = e.plannedDates.length;
               const session = e.plannedDates.indexOf(d) + 1;
@@ -90,9 +91,14 @@ export function renderPlannedRow(L: WeekLayout, ctx: WeekContext) {
                       {e.seriesId !== null && <Repeat size={11} className="series-icon" />}
                       {e.title}
                     </span>
-                    <span className={`ex-meta ${overdue ? 'danger' : ''}`}>
+                    <span className={`ex-meta ${overdue ? 'danger' : late > 0 ? 'late' : ''}`}>
                       {sessions > 1 && `Session ${session} of ${sessions} · `}
-                      {e.deadlineDate === null
+                      {late > 0 && !overdue ? (
+                        <>
+                          <Alert size={11} className="late-icon" />
+                          {`${late} day${late === 1 ? '' : 's'} after the deadline (${formatDate(e.deadlineDate!, { weekday: true })})`}
+                        </>
+                      ) : e.deadlineDate === null
                         ? overdue
                           ? `Overdue · was planned ${formatDate(exerciseDueBy(e), { weekday: true })}`
                           : 'No deadline'
@@ -122,7 +128,6 @@ export function renderPlannedRow(L: WeekLayout, ctx: WeekContext) {
                 </div>
               );
             })}
-            {dragging?.kind === 'planned' && dropDay === d && !canDrop(d) && <div className="drop-note">After the deadline</div>}
           </div>
         );
       })}

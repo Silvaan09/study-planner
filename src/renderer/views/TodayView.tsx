@@ -3,11 +3,12 @@ import { api } from '../api';
 import { useLoad, useNow, useUi } from '../ui';
 import { useChecklistToggle, useExerciseProgress, useWeekCompletion } from '../actions';
 import { diffDays, formatDate, startOfWeek, timeToMinutes, todayISO, weeksBetween, WEEKDAY_NAMES, weekday, MONTH_NAMES, type ISODate } from '../../shared/dates';
-import { breakTitle, inStudyPeriod, EXAM_KIND_LABEL, EXERCISE_STAGE_LABEL, EXERCISE_STATUS_LABEL, examTitle, exerciseDueBy, exerciseStage, sessionStatus, type Exam, type Exercise, type ExerciseStage, type ExerciseStatus, type Id, type LectureOccurrence, type Semester, type Subject } from '../../shared/types';
+import { breakTitle, inStudyPeriod, EXAM_KIND_LABEL, EXERCISE_STAGE_LABEL, EXERCISE_STATUS_LABEL, daysLate, examTitle, exerciseDueBy, exerciseStage, lateDates, sessionStatus, type Exam, type Exercise, type ExerciseStage, type ExerciseStatus, type Id, type LectureOccurrence, type Semester, type Subject } from '../../shared/types';
 import { ExamDialog, ExerciseDialog } from '../dialogs';
 import { FocusPill } from '../components/FocusPill';
 import { ChecklistList, ChecklistProgress } from '../components/Checklist';
 import { ExamCountdown, examTime, showsKind } from '../components/ExamRow';
+import { PlannedDay, lateLabel } from '../components/PlannedDay';
 import { Alert, BookOpen, Calendar, Check, Clock, Flag, Flame, GraduationCap, ListTodo, MapPin, Palm, StatusIcon, Sun } from '../components/Icons';
 
 const NEXT_STATUS: Record<ExerciseStatus, ExerciseStatus> = { not_started: 'in_progress', in_progress: 'completed', completed: 'not_started' };
@@ -191,6 +192,15 @@ export function TodayView({
               <span className="subject-dot" /> {nameOf(e.subjectId)}
               {sessions > 1 &&
                 ` · session ${e.plannedDates.indexOf(today) + 1} of ${sessions} (${e.sessions.filter((x) => x.status === 'completed').length} done)`}
+              {daysLate(e, today) > 0 && (
+                <>
+                  {' · '}
+                  <span className="late-text">
+                    <Alert size={11} className="late-icon" />
+                    {lateLabel(daysLate(e, today))}
+                  </span>
+                </>
+              )}
               {e.checklist.length > 0 && e.status !== 'completed' && (
                 <>
                   {' · '}
@@ -350,6 +360,14 @@ export function TodayView({
                           {e.deadlineDate ? (
                             <>
                               <Flag size={11} /> was due {formatDate(e.deadlineDate, { weekday: true })}
+                              {lateDates(e).some((d) => d >= today) && (
+                                <>
+                                  {' · '}
+                                  <span>
+                                    planned <PlannedDay exercise={e} date={lateDates(e).find((d) => d >= today)!} />
+                                  </span>
+                                </>
+                              )}
                             </>
                           ) : (
                             <>
@@ -388,6 +406,14 @@ export function TodayView({
                       <span className="today-meta">
                         <span className="subject-dot" /> {nameOf(e.subjectId)}
                         {e.status === 'completed' && ' · ready to hand in'}
+                        {e.status !== 'completed' && lateDates(e).length > 0 && (
+                          <>
+                            {' · '}
+                            <span>
+                              planned <PlannedDay exercise={e} date={lateDates(e)[0]} />
+                            </span>
+                          </>
+                        )}
                         {e.checklist.length > 0 && e.status !== 'completed' && (
                           <>
                             {' · '}

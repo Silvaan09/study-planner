@@ -6,6 +6,7 @@ import { openDatabase } from '../src/main/db/database';
 import { StudyService } from '../src/main/service';
 import { seedDemo } from '../src/main/demoData';
 import { gradeStats } from '../src/shared/grades';
+import { lateDates } from '../src/shared/types';
 
 let dir: string;
 let svc: StudyService;
@@ -48,6 +49,10 @@ describe('demo data (npm run seed-demo)', () => {
     const out = svc.getOutstanding(semesterId, today);
     const overdue = out.items.filter((i) => i.kind === 'exercise' && i.overdue).map((i) => (i.kind === 'exercise' ? i.exercise.title : ''));
     expect(overdue.sort()).toEqual(['Git Basics Quiz', 'Mechanics Problems 01', 'Reading: Periodic Table']);
+    // One of them has a session planned after its deadline to catch up: still overdue, the session is late.
+    const mechanics = overview[3].exercises.find((e) => e.title === 'Mechanics Problems 01')!;
+    expect([mechanics.plannedDates, mechanics.deadlineDate]).toEqual([['2026-09-22', '2026-10-01'], '2026-09-23']);
+    expect(lateDates(mechanics)).toEqual(['2026-10-01']);
     // The two missed lectures, plus today's (Monday's) two, which are still open.
     expect(out.items.filter((i) => i.kind === 'lecture').map((i) => i.date)).toEqual(['2026-09-16', '2026-09-24', '2026-09-28', '2026-09-28']);
 

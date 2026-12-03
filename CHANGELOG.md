@@ -2,6 +2,18 @@
 
 Versions follow [semantic versioning](https://semver.org): **major** for changes you have to act on yourself or that remove features, **minor** for new features and visible UI changes (including automatic database migrations), **patch** for bug fixes and small tweaks.
 
+## 2.6.0 — 2026-12-03
+- **Catch up after a deadline.** You can now plan a work session after an exercise's deadline: in the exercise window, by dragging a card in the timetable, or from the new **Plan it** panel. Late sessions are marked in amber with how late they are ("2 days after the deadline") in the timetable, the exercise window, Outstanding and Today. The exercise still counts as overdue until you hand it in.
+- **Backlog by subject.** In a wide window, the **Outstanding** page now shows how much is overdue, open and left to catch up on in each subject, right next to the list. Click a subject to focus on it.
+- **Plan it.** Below that, the next seven days with their lectures and planned sessions, so you can see which days are already full. Drag an exercise from the list onto a day to plan a session there (with Undo), or click a day to open it in the timetable.
+
+![The Outstanding page with the backlog per subject and the next seven days next to the list](https://raw.githubusercontent.com/Silvaan09/study-planner/v2.6.0/docs/screenshots/outstanding.png)
+
+- The two panels need a window about 1340 pixels wide or more; in smaller windows the page looks as before.
+- Database schema v12 (planned days no longer have to come before the deadline). Existing data is kept; a backup is made automatically before the upgrade. After updating, older app versions can no longer open the database.
+- Tests: sessions after the deadline, the v12 upgrade, the Outstanding panels.
+- README: mentions the Outstanding panels and catching up after a deadline; screenshots retaken.
+
 ## 2.5.0 — 2026-12-03
 - **Choose your timetable's hours.** **Settings → Timetable → Visible hours** sets when your day starts and ends: drag the two handles anywhere between 00:00 and 24:00 (at least four hours apart). Lectures outside these hours still show, and the day grows to fit them. When you open a week, it starts 45 minutes after your first hour, unless that would hide lectures.
 

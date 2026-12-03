@@ -23,7 +23,6 @@ export interface WeekContext {
     onDragLeave: (ev: DragEvent) => void;
     onDrop: (ev: DragEvent) => void;
   };
-  canDrop: (day: ISODate) => boolean;
   dragging: Dragging | null;
   setDragging: Dispatch<SetStateAction<Dragging | null>>;
   dropDay: ISODate | null;

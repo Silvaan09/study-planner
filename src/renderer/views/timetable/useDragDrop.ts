@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'rea
 import { api } from '../../api';
 import type { useUi } from '../../ui';
 import { addDays, formatDate, type ISODate } from '../../../shared/dates';
-import { deadlineOnly, type Exercise } from '../../../shared/types';
+import { lateDates, type Exercise } from '../../../shared/types';
 
 /** Width of the right-hand edge zone that switches to the next week while dragging. */
 const EDGE_PX = 32;
@@ -27,20 +27,13 @@ export function useDragDrop({
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [dropDay, setDropDay] = useState<ISODate | null>(null);
 
-  /** Planned days can't go after the deadline, and the deadline can't go before the last planned day. */
-  const canDrop = (day: ISODate) => {
-    if (!dragging) return false;
-    const { e, kind } = dragging;
-    if (kind === 'planned') return e.deadlineDate === null || day <= e.deadlineDate;
-    return deadlineOnly(e) || day >= e.plannedDates[e.plannedDates.length - 1];
-  };
+  // Any day takes a card: a session may go after the deadline and a deadline before a session (a late session, which
+  // the cards mark in amber); the toast says so.
   const dropProps = (day: ISODate) => ({
     onDragOver: (ev: DragEvent) => {
       if (!dragging) return;
-      if (canDrop(day)) {
-        ev.preventDefault();
-        ev.dataTransfer.dropEffect = 'move';
-      }
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
       if (dropDay !== day) setDropDay(day);
     },
     onDragLeave: (ev: DragEvent) => {
@@ -54,23 +47,15 @@ export function useDragDrop({
       if (!drag || drag.from === day) return;
       const ex = drag.e;
       if (drag.kind === 'deadline') {
-        const last = ex.plannedDates[ex.plannedDates.length - 1];
-        if (last !== undefined && day < last) {
-          ui.toast(`"${ex.title}" is planned for ${formatDate(last, { weekday: true })} — the deadline can't be before that.`, { kind: 'error' });
-          return;
-        }
         const setDeadline = (d: ISODate) => api.updateExercise({ id: ex.id, scope: 'this', changes: { deadlineDate: d } });
+        const late = lateDates({ ...ex, deadlineDate: day }).length;
         void ui.run(async () => {
           await setDeadline(day);
-          ui.toast(`Moved the deadline of "${ex.title}" to ${formatDate(day, { weekday: true })}`, {
+          ui.toast(`Moved the deadline of "${ex.title}" to ${formatDate(day, { weekday: true })}${late ? ` (${late === 1 ? '1 planned day is' : `${late} planned days are`} after it)` : ''}`, {
             kind: 'success',
             action: { label: 'Undo', run: () => void ui.run(() => setDeadline(drag.from)) },
           });
         });
-        return;
-      }
-      if (ex.deadlineDate !== null && day > ex.deadlineDate) {
-        ui.toast(`"${ex.title}" is due ${formatDate(ex.deadlineDate, { weekday: true })} — it can't be planned after its deadline.`, { kind: 'error' });
         return;
       }
       const merged = ex.plannedDates.includes(day);
@@ -79,7 +64,7 @@ export function useDragDrop({
         if (merged) {
           ui.toast(`"${ex.title}" was already planned for ${formatDate(day, { weekday: true })} — the two sessions were combined`, { kind: 'success' });
         } else {
-          ui.toast(`Planned "${ex.title}" for ${formatDate(day, { weekday: true })}`, {
+          ui.toast(`Planned "${ex.title}" for ${formatDate(day, { weekday: true })}${ex.deadlineDate !== null && day > ex.deadlineDate ? ', after its deadline' : ''}`, {
             kind: 'success',
             action: { label: 'Undo', run: () => void ui.run(() => api.moveExercise(ex.id, day, drag.from)) },
           });
@@ -148,5 +133,5 @@ export function useDragDrop({
     if (!dragging) setFlips(0);
   }, [dragging]);
 
-  return { dragging, setDragging, dropDay, setDropDay, canDrop, dropProps, timetableRef, edge, flips };
+  return { dragging, setDragging, dropDay, setDropDay, dropProps, timetableRef, edge, flips };
 }

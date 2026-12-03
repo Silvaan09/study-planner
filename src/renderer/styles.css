@@ -1556,16 +1556,9 @@ textarea.input {
 .is-dragging .drop-ok {
   background-color: color-mix(in srgb, var(--success) 6%, var(--surface));
 }
-.is-dragging .drop-no {
-  background-color: color-mix(in srgb, var(--danger) 6%, var(--surface));
-  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 10%, transparent) 0 5px, transparent 5px 10px);
-}
 .is-dragging .drop-ok.drop-hover {
   background-color: color-mix(in srgb, var(--success) 16%, var(--surface));
   box-shadow: inset 0 0 0 2px var(--success);
-}
-.is-dragging .drop-no.drop-hover {
-  box-shadow: inset 0 0 0 2px var(--danger);
 }
 /* Edge zones while dragging: holding a card there switches to the previous / next week. */
 .tt-edge {
@@ -1619,13 +1612,6 @@ textarea.input {
   .tt-edge-fill {
     animation: none;
   }
-}
-.drop-note {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--danger);
-  text-align: center;
-  padding: 2px;
 }
 
 /* exercise chips */
@@ -1727,6 +1713,17 @@ textarea.input {
 .ex-meta.danger {
   color: var(--danger);
   font-weight: 600;
+}
+/* A session after the deadline (catching up): how late it is. Also on Outstanding and Today (.late-text). */
+.ex-meta.late,
+.late-text,
+.field-hint.late-text {
+  color: var(--warn);
+  font-weight: 600;
+}
+.late-icon {
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 .ex-chip.status-completed .ex-title {
   text-decoration: line-through;
@@ -2187,6 +2184,274 @@ textarea.input {
 .badge-danger {
   background: var(--danger);
   color: #fff;
+}
+/* Outstanding: the list, and on wide pages (≥ 1100px, a window of about 1340px) two panels on its right that stay in
+   view while the list scrolls: Backlog by subject and Plan it (OutstandingPanels.tsx). Narrower, they're hidden. */
+.out-page {
+  container: outpage / inline-size;
+}
+.out-side {
+  display: none;
+}
+/* Exercises drag onto Plan it's days, so only while it's there. */
+.out-item[draggable='true'] {
+  -webkit-user-drag: none;
+}
+@container outpage (min-width: 1100px) {
+  .out-item[draggable='true'] {
+    -webkit-user-drag: element;
+    cursor: grab;
+  }
+  /* The list comes first (up to its 1100px); the panels keep 380px (+ their 24px margin) and only take what's left. */
+  .out-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1100px) minmax(404px, 1fr);
+    align-items: start;
+  }
+  .out-side {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 560px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    margin-right: 24px;
+    padding-bottom: 2px;
+  }
+}
+.out-card {
+  gap: 6px;
+  padding: 12px 16px 14px;
+}
+.out-item.dragging {
+  opacity: 0.35;
+}
+.backlog-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.backlog-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 150px) minmax(0, 1fr) 28px;
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.backlog-row:hover {
+  background: var(--surface-2);
+}
+.backlog-row.focused {
+  background: color-mix(in srgb, var(--c) 14%, var(--surface-2));
+}
+.backlog-row.faded {
+  opacity: 0.45;
+}
+.backlog-row.faded:hover {
+  opacity: 0.8;
+}
+.backlog-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+.backlog-name .cap-trim {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.backlog-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.backlog-bar > span {
+  height: 100%;
+}
+.backlog-bar .overdue,
+.panel-legend .overdue {
+  background: var(--danger);
+}
+.backlog-bar .open,
+.panel-legend .open {
+  background: var(--accent);
+}
+.backlog-bar .lectures,
+.panel-legend .lectures {
+  background: var(--warn);
+}
+.backlog-total {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.backlog-detail {
+  grid-column: 2 / 4;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.panel-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 8px 0;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.panel-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.panel-legend .lec-key {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.panel-legend .dot-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.plan-hint {
+  margin: 0 2px 4px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.plan-days {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.plan-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.plan-day:hover {
+  border-color: var(--border-strong);
+}
+.plan-day.weekend {
+  background: var(--weekend);
+}
+/* While an exercise is dragged, every day is a drop target. */
+.out-card.dropping .plan-day {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+.out-card.dropping .plan-day.over {
+  border: 1.5px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+}
+.out-card.dropping .plan-day.taken {
+  border: 1.5px dashed var(--text-3);
+}
+.plan-day.over,
+.plan-day.taken {
+  min-height: 62px;
+  align-items: start;
+  padding-top: 8px;
+}
+.plan-dayname {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.plan-dayname small {
+  font-size: 11px;
+  color: var(--text-3);
+}
+.plan-day.today .plan-dayname strong {
+  color: var(--accent);
+}
+.plan-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.plan-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.plan-dots i.lec {
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+}
+/* The session a drop would add. */
+.plan-dots i.new {
+  box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3.5px var(--c);
+}
+.plan-meta {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.plan-drop {
+  position: absolute;
+  left: 108px;
+  bottom: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.plan-day.taken .plan-drop {
+  color: var(--text-3);
+}
+/* The drag image: a compact card instead of the whole row (drawn off-screen for a moment, see OutstandingView). */
+.plan-ghost {
+  position: fixed;
+  top: -200px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 250px;
+  padding: 8px 12px 8px calc(12px + var(--bar-room));
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.plan-ghost small {
+  font-size: 11.5px;
+  color: var(--text-3);
 }
 .list-foot {
   padding: 16px 24px 0;
@@ -2925,6 +3190,18 @@ button.row-item:hover {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* A day after the deadline: a late session (allowed, pointed out). */
+.planned-row.late .date-field {
+  border-color: color-mix(in srgb, var(--warn) 70%, var(--border-strong));
+}
+.late-tag {
+  flex: none;
+  padding: 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--warn);
+  white-space: nowrap;
 }
 .planned-none {
   font-size: 12.5px;

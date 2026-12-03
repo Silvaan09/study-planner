@@ -341,6 +341,7 @@ export function App() {
             semester={semester}
             focus={focus}
             clearFocus={clearFocus}
+            toggleFocus={toggleFocus}
             showWeek={(w) => {
               setWeekStart(w);
               setView('timetable');

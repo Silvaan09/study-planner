@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openDatabase } from '../src/main/db/database';
 import { StudyService, UserError } from '../src/main/service';
-import type { Semester, Subject } from '../src/shared/types';
+import { daysLate, lateDates, type Semester, type Subject } from '../src/shared/types';
 import { biggerCelebration, celebrationFor, computeStreak, exerciseWeeks, weekProgress, weekStatus } from '../src/shared/progress';
 
 let dir: string;
@@ -93,13 +93,18 @@ describe('lectures', () => {
 });
 
 describe('exercises', () => {
-  it('rejects a planned date after the deadline', () => {
-    expect(() =>
-      svc.createExercise({ subjectId: math.id, title: 'PS', description: '', plannedDates: ['2026-09-20'], deadlineDate: '2026-09-18' }),
-    ).toThrow(/after the deadline/);
+  it('allows a planned date after the deadline (a late session); the deadline still decides overdue', () => {
+    const [late] = svc.createExercise({ subjectId: math.id, title: 'Late', description: '', plannedDates: ['2026-09-20'], deadlineDate: '2026-09-18' });
+    expect(late).toMatchObject({ plannedDates: ['2026-09-20'], deadlineDate: '2026-09-18' });
+    expect(daysLate(late, '2026-09-20')).toBe(2);
+    expect(daysLate(late, '2026-09-18')).toBe(0);
     const [e] = svc.createExercise({ subjectId: math.id, title: 'PS', description: '', plannedDates: ['2026-09-15'], deadlineDate: '2026-09-18' });
-    expect(() => svc.moveExercise(e.id, '2026-09-15', '2026-09-19')).toThrow(UserError);
-    expect(svc.moveExercise(e.id, '2026-09-15', '2026-09-18').plannedDate).toBe('2026-09-18');
+    expect(svc.moveExercise(e.id, '2026-09-15', '2026-09-19').plannedDates).toEqual(['2026-09-19']);
+    expect(lateDates(svc.getExercise(e.id))).toEqual(['2026-09-19']);
+    // A session after the deadline doesn't stop it being overdue once the deadline has passed.
+    const item = svc.getOutstanding(sem.id, '2026-09-19').items.find((i) => i.kind === 'exercise' && i.exercise.id === e.id);
+    expect(item).toMatchObject({ overdue: true, date: '2026-09-19' });
+    expect(daysLate({ deadlineDate: null }, '2026-12-01')).toBe(0);
   });
 
   it('generates numbered recurring occurrences', () => {
@@ -225,13 +230,15 @@ describe('exercises', () => {
     });
   });
 
-  it('rejects series edits that would break planned <= deadline, changing nothing', () => {
+  it('lets series edits put planned days after the deadline', () => {
     const list = series();
     svc.updateExercise({ id: list[3].id, scope: 'this', changes: { plannedDates: ['2026-10-09'] } });
-    expect(() =>
-      svc.updateExercise({ id: list[0].id, scope: 'all', changes: { deadlineDate: '2026-09-15' }, overridePolicy: 'overwrite' }),
-    ).toThrow(/Problem Set 04/);
-    expect(svc.getExercise(list[0].id).deadlineDate).toBe('2026-09-18');
+    expect(svc.updateExercise({ id: list[0].id, scope: 'all', changes: { deadlineDate: '2026-09-15' }, overridePolicy: 'keep' }).status).toBe('updated');
+    expect(svc.getExercise(list[0].id).deadlineDate).toBe('2026-09-15');
+    const fourth = svc.getExercise(list[3].id);
+    expect(fourth.plannedDates).toEqual(['2026-10-09']);
+    expect(fourth.deadlineDate! < '2026-10-09').toBe(true);
+    expect(lateDates(fourth)).toEqual(['2026-10-09']);
   });
 
   it('deletes and restores this-and-future occurrences', () => {
@@ -333,10 +340,10 @@ describe('handing in', () => {
 });
 
 describe('multiple planned dates', () => {
-  it('shows an exercise on each planned day and validates all dates against the deadline', () => {
-    expect(() =>
-      svc.createExercise({ subjectId: math.id, title: 'X', description: '', plannedDates: ['2026-09-15', '2026-09-19'], deadlineDate: '2026-09-18' }),
-    ).toThrow(/Sat 19 Sep/);
+  it('shows an exercise on each planned day, also past the deadline', () => {
+    const [x] = svc.createExercise({ subjectId: math.id, title: 'X', description: '', plannedDates: ['2026-09-15', '2026-09-19'], deadlineDate: '2026-09-18' });
+    expect(lateDates(x)).toEqual(['2026-09-19']);
+    svc.deleteExercise(x.id, 'this');
     const [e] = svc.createExercise({
       subjectId: math.id,
       title: 'Project',
@@ -543,13 +550,14 @@ describe('exercises without a deadline', () => {
     expect(svc.getOutstanding(sem.id, '2026-09-25').items).toEqual([]);
   });
 
-  it('adds, removes and moves deadlines; planned days only limit a deadline that exists', () => {
+  it('adds, removes and moves deadlines, also before the planned days', () => {
     const [e] = create({ handedIn: true });
     expect(e).toMatchObject({ status: 'not_started', handedIn: false });
     // Planned days can move anywhere.
     svc.moveExercise(e.id, '2026-09-24', '2026-10-30');
     svc.updateExercise({ id: e.id, scope: 'this', changes: { deadlineDate: '2026-11-02' } });
-    expect(() => svc.updateExercise({ id: e.id, scope: 'this', changes: { deadlineDate: '2026-10-01' } })).toThrow(UserError);
+    svc.updateExercise({ id: e.id, scope: 'this', changes: { deadlineDate: '2026-10-01' } });
+    expect(lateDates(svc.getExercise(e.id))).toEqual(['2026-10-30']);
     svc.setExerciseHandedIn(e.id, true);
     // Removing the deadline clears the hand-in but keeps the work done.
     svc.updateExercise({ id: e.id, scope: 'this', changes: { deadlineDate: null } });
@@ -573,7 +581,7 @@ describe('exercises without a deadline', () => {
 });
 
 describe('moving deadlines (drag & drop in the "Due" row)', () => {
-  it('moves the deadline of one occurrence only and refuses to put it before a planned day', () => {
+  it('moves the deadline of one occurrence only, also before a planned day', () => {
     const list = svc.createExercise({
       subjectId: math.id,
       title: 'Sheet',
@@ -587,7 +595,8 @@ describe('moving deadlines (drag & drop in the "Due" row)', () => {
     expect(svc.getExercise(list[1].id).deadlineDate).toBe('2026-10-02');
     // The deadline shows in the week it moved to.
     expect(svc.getWeek(sem.id, '2026-09-28').exercises.map((x) => x.id)).toEqual([list[0].id, list[1].id]);
-    expect(() => svc.updateExercise({ id: list[0].id, scope: 'this', changes: { deadlineDate: '2026-09-21' } })).toThrow(UserError);
+    svc.updateExercise({ id: list[0].id, scope: 'this', changes: { deadlineDate: '2026-09-21' } });
+    expect(daysLate(svc.getExercise(list[0].id), '2026-09-22')).toBe(1);
   });
 });
 
@@ -1557,5 +1566,50 @@ describe('schema v11', () => {
     expect([1, 2].map((id) => s11.getExercise(id).title)).toEqual(['Problem Set 01', 'Problem Set 02']);
     expect(s11.extendSeries(7, 1)[0]).toMatchObject({ title: 'Problem Set 03', plannedDates: ['2026-09-29'], deadlineDate: '2026-10-02' });
     expect(() => v11.db.exec('UPDATE exercise_series SET numbered = 2 WHERE id = 7')).toThrow();
+  });
+});
+
+describe('schema v12', () => {
+  it('keeps every exercise and allows sessions after the deadline', async () => {
+    close();
+    const { migrations } = await import('../src/main/db/migrations');
+    const dir11 = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-v11-'));
+    const v11 = openDatabase(dir11, { migrations: migrations.slice(0, 11) });
+    const old = new StudyService(v11.db);
+    const s = old.createSemester({ name: 'S', startDate: '2026-09-14', endDate: '2026-12-18' });
+    const m = old.createSubject({ semesterId: s.id, name: 'M', color: '#3366ff' });
+    const [a] = old.createExercise({ subjectId: m.id, title: 'Sheet', description: 'd', plannedDates: ['2026-09-15', '2026-09-17'], deadlineDate: '2026-09-18', checklist: [{ text: 'One', done: true }, { text: 'Two', done: false }] });
+    old.setSessionStatus(a.id, '2026-09-15', 'completed');
+    const [b] = old.createExercise({ subjectId: m.id, title: 'Sign up', description: '', plannedDates: [], deadlineDate: '2026-09-20' });
+    // The old schema refuses a planned day after the deadline.
+    expect(() => v11.db.exec(`UPDATE exercises SET planned_date = '2026-09-19' WHERE id = ${a.id}`)).toThrow();
+    v11.db.close();
+    const v12 = openDatabase(dir11);
+    close = () => {
+      v12.db.close();
+      fs.rmSync(dir11, { recursive: true, force: true });
+    };
+    expect(v12.schemaVersion).toBe(migrations.length);
+    expect(v12.backupsCreated).toHaveLength(1);
+    const s12 = new StudyService(v12.db);
+    expect(s12.getExercise(a.id)).toMatchObject({
+      title: 'Sheet',
+      description: 'd',
+      plannedDates: ['2026-09-15', '2026-09-17'],
+      deadlineDate: '2026-09-18',
+      sessions: [
+        { date: '2026-09-15', status: 'completed' },
+        { date: '2026-09-17', status: 'not_started' },
+      ],
+      checklist: [
+        { text: 'One', done: true },
+        { text: 'Two', done: false },
+      ],
+    });
+    expect(s12.getExercise(b.id)).toMatchObject({ plannedDates: [], deadlineDate: '2026-09-20' });
+    // A late session now works, and an exercise still needs a planned day or a deadline.
+    s12.moveExercise(a.id, '2026-09-17', '2026-09-22');
+    expect(lateDates(s12.getExercise(a.id))).toEqual(['2026-09-22']);
+    expect(() => v12.db.exec(`UPDATE exercises SET planned_date = NULL, deadline_date = NULL WHERE id = ${b.id}`)).toThrow();
   });
 });

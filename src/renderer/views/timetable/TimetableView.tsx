@@ -187,7 +187,7 @@ export function TimetableView({
   });
 
   // ---- drag & drop of planned days and deadlines between days (and across weeks at the edges)
-  const { dragging, setDragging, dropDay, setDropDay, canDrop, dropProps, timetableRef, edge, flips } = useDragDrop({
+  const { dragging, setDragging, dropDay, setDropDay, dropProps, timetableRef, edge, flips } = useDragDrop({
     ui,
     weekStart,
     setWeekStart,
@@ -212,7 +212,7 @@ export function TimetableView({
       (day < semester.startDate || day > semester.endDate) && !study && 'outside',
       study && 'study',
       breakOn(week?.breaks ?? [], day) && 'break',
-      dragging && (canDrop(day) ? 'drop-ok' : 'drop-no'),
+      dragging && 'drop-ok',
       dragging && dropDay === day && 'drop-hover',
     ]
       .filter(Boolean)
@@ -235,7 +235,6 @@ export function TimetableView({
     alignPanes,
     dayClass,
     dropProps,
-    canDrop,
     dragging,
     setDragging,
     dropDay,

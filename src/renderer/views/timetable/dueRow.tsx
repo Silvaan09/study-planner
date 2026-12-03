@@ -12,10 +12,8 @@ export function renderDueRow(L: WeekLayout, ctx: WeekContext) {
     today,
     dayClass,
     dropProps,
-    canDrop,
     dragging,
     setDragging,
-    dropDay,
     setDropDay,
     colorOf,
     subjectName,
@@ -113,7 +111,6 @@ export function renderDueRow(L: WeekLayout, ctx: WeekContext) {
                 </div>
               );
             })}
-            {dragging?.kind === 'deadline' && dropDay === d && !canDrop(d) && <div className="drop-note">Before a planned day</div>}
           </div>
         );
       })}

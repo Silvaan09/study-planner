@@ -152,6 +152,8 @@ const MISSED_LECTURES = new Set(['Analysis I|2026-09-16', 'Programming Tutorial|
 const OVERDUE_EXERCISES = new Set(['Git Basics Quiz', 'Mechanics Problems 01', 'Reading: Periodic Table']);
 /** Exercises worked through (all planned days past) but not handed in yet, while their deadline is still ahead. */
 const DONE_NOT_HANDED_IN = new Set(['Essay: Chemical Bonding']);
+/** Overdue exercises with a session planned after their deadline to catch up (only while that day is still ahead). */
+const LATE_SESSIONS: [string, ISODate][] = [['Mechanics Problems 01', '2026-10-01']];
 
 export interface DemoSummary {
   semesterId: Id;
@@ -230,6 +232,11 @@ export function seedDemo(svc: StudyService, today: ISODate): DemoSummary {
           svc.setSessionStatus(e.id, d, d >= today ? 'not_started' : last ? 'in_progress' : 'completed');
         }
       }
+    }
+
+    for (const [title, date] of LATE_SESSIONS) {
+      const e = exercises.find((x) => x.title === title)!;
+      if (date >= today) svc.updateExercise({ id: e.id, scope: 'this', changes: { plannedDates: [...e.plannedDates, date] } });
     }
 
     for (const [subject, kind, title, date, startTime, endTime, location] of EXAMS) {

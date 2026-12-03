@@ -15,7 +15,7 @@ import {
   type Subject,
 } from '../../shared/types';
 import { Modal, useUi } from '../ui';
-import { Plus, Repeat } from '../components/Icons';
+import { Alert, Plus, Repeat } from '../components/Icons';
 import { DateField } from '../components/DatePicker';
 import { useActions } from '../actions';
 import { Field, Footer, NumberingPicker, StatusPicker } from './fields';
@@ -98,12 +98,13 @@ export function ExerciseDialog({
   const hasDeadline = isValidISODate(deadline);
   // No planned days = deadline only, which needs a deadline.
   const plannedValid = (planned.length > 0 || hasDeadline) && planned.every(isValidISODate);
-  const dateError = latestPlanned && hasDeadline && latestPlanned > deadline ? "Planned days can't be after the deadline." : null;
+  // Days after the deadline are allowed (catching up late), just pointed out.
+  const lateCount = hasDeadline ? plannedDates.filter((d) => d > deadline).length : 0;
   const activeTitle = seriesScope ? seriesTitleText : title;
   // A task: an exercise of the personal subject, i.e. one that belongs to no subject.
   const isTask = subjects.some((s) => s.personal && s.id === subjectId);
   const noun = isTask ? 'task' : 'exercise';
-  const valid = subjectId !== '' && activeTitle.trim() && plannedValid && !dateError && (!isEdit || exercise);
+  const valid = subjectId !== '' && activeTitle.trim() && plannedValid && (!isEdit || exercise);
   // Without a deadline there is nothing to hand in.
   const stages = hasDeadline ? EXERCISE_STAGES : EXERCISE_STATUSES;
   if (!hasDeadline && stage === 'handed_in') setStage('completed');
@@ -284,15 +285,17 @@ export function ExerciseDialog({
         <div className="field">
           <span className="field-label">Planned for (days I'll work on it)</span>
           <PlannedDatesField dates={planned} deadline={deadline} onChange={setPlanned} />
+          {lateCount > 0 && (
+            <span className="field-hint late-text">
+              <Alert size={11} className="late-icon" />
+              {lateCount === 1 ? '1 planned day is' : `${lateCount} planned days are`} after the deadline.
+            </span>
+          )}
           {repeat && plannedDates.length > 0 && <span className="field-hint">These days repeat in every occurrence of the series.</span>}
         </div>
-        <Field
-          label="Deadline (hand-in)"
-          error={dateError}
-        >
+        <Field label="Deadline (hand-in)">
           <DateField
             value={deadline}
-            min={latestPlanned}
             marks={plannedDates.map((date) => ({ date, kind: 'planned' as const }))}
             onChange={setDeadline}
             onClear={() => setDeadline('')}

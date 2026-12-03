@@ -18,7 +18,7 @@ Windows desktop app · works fully offline · your data stays on your PC
 - **Your whole week on one screen.** Lectures, the days you've planned to work on each exercise, deadlines and exams, all in one timetable. 
 - **Plan the work, not just the deadline.** Pick the days you'll actually sit down for each exercise and check off every session as you go. Break the big ones into steps. Finishing an exercise and handing it in are separate, so nothing drops off your list before it's submitted. A whole series (`Problem Set 01`, `02`, …) is set up in one go, with or without numbers in the titles.
 - **Start every day knowing what matters.** The Today page shows what's on right now, what's next, what to get done today and what's coming up this week, with a streak for every day you finish everything.
-- **Nothing slips through.** Missed lectures and unfinished exercises pile up in one Outstanding list until you deal with them, and every exam counts down.
+- **Nothing slips through.** Missed lectures and unfinished exercises pile up in one Outstanding list until you deal with them, next to your backlog per subject and the coming week: drag an exercise onto a day to plan when you'll catch up, even after its deadline. Every exam counts down.
 - **Built around your actual semester.** Courses that start late or end early, autumn breaks and public holidays: lectures only show up when they really take place. After the semester, the weeks until your last exam are marked as your exam study period.
 - **Deadlines on their own.** Sign-ups and other things with nothing to work on can have just a deadline.
 - **All your semesters, grades and credits.** Enter each subject's credits and grade (Swiss 1–6) or pass/fail result, and the Semesters page shows your average per semester and overall, the credits you've earned, and a day-by-day grid of each semester so you can see at a glance where you fell behind.
@@ -32,9 +32,9 @@ Windows desktop app · works fully offline · your data stays on your PC
 
 ![Today page with the streak, the next lecture, today's schedule and to-dos, upcoming deadlines and exam countdowns](docs/screenshots/today.png)
 
-| Plan recurring exercises with checklists | See what's still open |
+| Plan recurring exercises with checklists | See what's still open and plan when to catch up |
 |---|---|
-| ![Creating a recurring exercise planned every Thursday with a three-step checklist, the date picker open](docs/screenshots/exercise-dialog.png) | ![Outstanding list with an overdue exercise](docs/screenshots/outstanding.png) |
+| ![Creating a recurring exercise planned every Thursday with a three-step checklist, the date picker open](docs/screenshots/exercise-dialog.png) | ![Outstanding list with overdue exercises, the backlog per subject and the next seven days to plan them into](docs/screenshots/outstanding.png) |
 
 | All your semesters | Where you stand in a semester |
 |---|---|
