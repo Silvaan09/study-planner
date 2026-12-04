@@ -317,7 +317,9 @@ export function TodayView({
                 {data?.todayBreak && (
                   <p className="today-break">
                     <Palm size={15} /> {breakTitle(data.todayBreak)}
-                    {data.todayBreak.startDate !== data.todayBreak.endDate && ` until ${formatDate(data.todayBreak.endDate, { weekday: true })}`}: no lectures.
+                    {data.todayBreak.startDate !== data.todayBreak.endDate && ` until ${formatDate(data.todayBreak.endDate, { weekday: true })}`}
+                    {/* The exam study period has no lectures anyway. */}
+                    {studyToday ? '.' : ': no lectures.'}
                   </p>
                 )}
                 {!data?.todayBreak && studyToday && (

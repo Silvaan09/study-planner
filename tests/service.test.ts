@@ -1367,6 +1367,28 @@ describe('exam study period', () => {
     expect(svc.getWeek(sem.id, '2026-12-14').studyPeriod!.startDate).toBe('2026-12-21');
   });
 
+  it('may hold breaks, up to the last exam', () => {
+    // Without a study period, a break after the semester is refused.
+    const christmas = { semesterId: sem.id, name: 'Christmas', startDate: '2026-12-24', endDate: '2027-01-01' };
+    expect(() => svc.createBreak(christmas)).toThrow(/within the semester\./);
+    const exam = svc.createExam({ subjectId: math.id, kind: 'final', title: '', date: '2027-01-20', startTime: null, endTime: null, location: '', notes: '' });
+    expect(svc.getStudyPeriod(sem.id)).toEqual({ startDate: '2026-12-21', endDate: '2027-01-20' });
+    const b = svc.createBreak(christmas);
+    expect(svc.getWeek(sem.id, '2026-12-28').breaks.map((x) => x.name)).toEqual(['Christmas']);
+    expect(svc.getSemesterProgress(sem.id).find((w) => w.weekStart === '2026-12-21')).toMatchObject({ study: true, breaks: ['Christmas'] });
+    expect(svc.getToday(sem.id, '2026-12-29').todayBreak?.id).toBe(b.id);
+    // Up to the last exam's day, not after it.
+    expect(svc.createBreak({ ...christmas, name: 'Exam day', startDate: '2027-01-20', endDate: '2027-01-22' }).startDate).toBe('2027-01-20');
+    expect(() => svc.createBreak({ ...christmas, name: 'x', startDate: '2027-01-21', endDate: '2027-01-22' })).toThrow(
+      /within the semester or its exam study period/,
+    );
+    expect(() => svc.updateBreak(b.id, { ...christmas, startDate: '2027-02-01', endDate: '2027-02-05' })).toThrow(/exam study period/);
+    // A break left outside when the study period goes away is kept.
+    svc.deleteExam(exam.id);
+    expect(svc.getStudyPeriod(sem.id)).toBeNull();
+    expect(svc.listBreaks(sem.id).map((x) => x.name)).toEqual(['Christmas', 'Exam day']);
+  });
+
   it('is left out when the last exam is within the semester', () => {
     svc.createLecture({ subjectId: math.id, title: 'LA', weekday: 1, startTime: '10:00', endTime: '12:00' });
     svc.createExam({ subjectId: math.id, kind: 'midterm', title: '', date: '2026-12-18', startTime: null, endTime: null, location: '', notes: '' });

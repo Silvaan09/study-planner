@@ -51,7 +51,7 @@ try {
   const today = todayArg ?? todayISO();
   const summary = seedDemo(new StudyService(opened.db), today);
   console.log(
-    `Seeded ${opened.dbPath} (as of ${today}): ${summary.subjects} subjects, ${summary.lectures} weekly lectures, ${summary.exercises} exercises, ${summary.tasks} tasks, ${summary.exams} exams, ${summary.breaks} break.`,
+    `Seeded ${opened.dbPath} (as of ${today}): ${summary.subjects} subjects, ${summary.lectures} weekly lectures, ${summary.exercises} exercises, ${summary.tasks} tasks, ${summary.exams} exams, ${summary.breaks} break${summary.breaks === 1 ? '' : 's'}.`,
   );
 } finally {
   opened.db.close();

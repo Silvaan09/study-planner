@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BackupInfo, BackupKind } from '../../shared/types';
+import { backupNameError } from '../../shared/backupName';
 import { backupTo, DB_FILE_NAME, openDatabase, type OpenedDatabase } from './database';
 import { migrations, type Migration } from './migrations';
 
@@ -24,6 +25,21 @@ const KINDS: [string, BackupKind][] = [
   ['pre-migration-', 'pre-migration'],
   ['pre-restore-', 'pre-restore'],
 ];
+
+/** A backup made in Settings: "manual-<optional name>-<stamp>[-n].db". */
+const MANUAL = /^manual-(?:(.+)-)?\d{8}-\d{6}(?:-\d+)?\.db$/i;
+
+/**
+ * Backs up the database for Settings → Create backup now. `name` (optional, see backupNameError) goes into the file
+ * name, so it shows in the list and in the backups folder.
+ */
+export function createManualBackup(db: DatabaseSync, backupDir: string, name: unknown, now = new Date()): string {
+  if (name !== undefined && name !== null && typeof name !== 'string') throw new BackupError('The backup name must be text.');
+  const n = typeof name === 'string' ? name.trim() : '';
+  const error = backupNameError(n);
+  if (error) throw new BackupError(`Backup name: ${error}.`);
+  return backupTo(db, backupDir, n ? `manual-${n}` : 'manual', now);
+}
 
 /** "…-20261113-140501.db" → "2026-11-13T14:05:01" (backupTo's local-time stamp). */
 function stampOf(file: string): string | null {
@@ -55,7 +71,8 @@ export function listBackups(backupDir: string): BackupInfo[] {
     }
     if (!stat.isFile()) continue;
     const kind = KINDS.find(([prefix]) => file.startsWith(prefix))?.[1] ?? 'other';
-    list.push({ file, kind, createdAt: stampOf(file) ?? localStamp(stat.mtime), size: stat.size });
+    const name = kind === 'manual' ? (MANUAL.exec(file)?.[1] ?? null) : null;
+    list.push({ file, kind, name, createdAt: stampOf(file) ?? localStamp(stat.mtime), size: stat.size });
   }
   return list.sort((a, b) => (a.createdAt === b.createdAt ? b.file.localeCompare(a.file) : b.createdAt.localeCompare(a.createdAt)));
 }

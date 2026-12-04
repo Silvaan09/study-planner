@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { EXERCISE_STAGE_LABEL, EXERCISE_STAGES, type ExerciseStage } from '../../shared/types';
 import { StatusIcon, Trash } from '../components/Icons';
 
@@ -10,6 +10,19 @@ export function Field({ label, children, hint, error }: { label: string; childre
       {error ? <span className="field-error">{error}</span> : hint ? <span className="field-hint">{hint}</span> : null}
     </label>
   );
+}
+
+/**
+ * onKeyDown for a single-line text field: Enter does what the dialog's main button does. `save` decides whether the
+ * dialog is ready (it does nothing otherwise); a held-down Enter only counts once, and Enter that confirms an IME
+ * composition is left alone.
+ */
+export function saveOnEnter(save: () => void) {
+  return (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (!e.repeat) save();
+  };
 }
 
 export function Footer({

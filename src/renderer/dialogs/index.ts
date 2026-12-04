@@ -5,3 +5,4 @@ export { BreaksDialog } from './BreaksDialog';
 export { LectureDialog } from './LectureDialog';
 export { ExerciseDialog } from './ExerciseDialog';
 export { ExamDialog } from './ExamDialog';
+export { CreateBackupDialog } from './CreateBackupDialog';

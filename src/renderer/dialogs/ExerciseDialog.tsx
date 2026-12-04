@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { addDays, diffDays, formatDate, isValidISODate, todayISO, type ISODate } from '../../shared/dates';
 import {
@@ -18,7 +18,7 @@ import { Modal, useUi } from '../ui';
 import { Alert, Plus, Repeat } from '../components/Icons';
 import { DateField } from '../components/DatePicker';
 import { useActions } from '../actions';
-import { Field, Footer, NumberingPicker, StatusPicker } from './fields';
+import { Field, Footer, NumberingPicker, saveOnEnter, StatusPicker } from './fields';
 import { ConflictDialog, FIELD_LABEL } from './ConflictDialog';
 import { normalizeDates, PlannedDatesField } from './PlannedDatesField';
 import { ChecklistEditor, cleanSteps, draftSteps, type DraftStep } from './ChecklistEditor';
@@ -125,7 +125,18 @@ export function ExerciseDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repeat, planned, deadline, count, title, firstNumber, numbered, interval]);
 
+  // Enter in a title field saves too; one save at a time, so a quick second Enter or click doesn't create twice.
+  const saving = useRef(false);
   const save = async () => {
+    if (!valid || saving.current) return;
+    saving.current = true;
+    try {
+      await saveNow();
+    } finally {
+      saving.current = false;
+    }
+  };
+  const saveNow = async () => {
     if (!isEdit) {
       const created = await ui.run(() =>
         api.createExercise({
@@ -259,14 +270,21 @@ export function ExerciseDialog({
                 : `Every ${noun} of the series gets this title.`
             }
           >
-            <input className="input" value={seriesTitleText} onChange={(e) => setSeriesTitleText(e.target.value)} />
+            <input className="input" value={seriesTitleText} onChange={(e) => setSeriesTitleText(e.target.value)} onKeyDown={saveOnEnter(save)} />
           </Field>
         ) : (
           <Field
             label="Title"
             hint={repeat ? (numbered ? 'A number is appended: "Problem Set 01", "Problem Set 02", …' : 'Every occurrence gets this title.') : undefined}
           >
-            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isTask ? 'e.g. Renew passport' : 'e.g. Problem Set'} autoFocus={!isEdit} />
+            <input
+              className="input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onKeyDown={saveOnEnter(save)}
+              placeholder={isTask ? 'e.g. Renew passport' : 'e.g. Problem Set'}
+              autoFocus={!isEdit}
+            />
           </Field>
         )}
       </div>

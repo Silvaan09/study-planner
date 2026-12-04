@@ -1,8 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { backupTo, NewerDatabaseError, openDatabase, type OpenedDatabase } from './db/database';
-import { BackupError, backupPath, listBackups, restoreDatabase } from './db/backups';
+import { NewerDatabaseError, openDatabase, type OpenedDatabase } from './db/database';
+import { BackupError, backupPath, createManualBackup, listBackups, restoreDatabase } from './db/backups';
 import { StudyService, UserError } from './service';
 import { parseWindowState, type WindowState } from './windowState';
 import { checkForUpdates, getUpdateStatus, initUpdater, installUpdate } from './updater';
@@ -93,7 +93,7 @@ function setAutostart(enabled: unknown): AutostartState {
 // Methods implemented outside the service (need Electron APIs).
 const appMethods: Partial<Record<ApiMethod, (...args: any[]) => unknown>> = {
   appInfo,
-  createBackup: () => backupTo(opened!.db, opened!.backupDir, 'manual'),
+  createBackup: (name: unknown) => createManualBackup(opened!.db, opened!.backupDir, name),
   openDataFolder: () => void shell.openPath(dataDir),
   listBackups: () => listBackups(opened!.backupDir),
   restoreBackup: (file: unknown) => restoreFrom(backupPath(opened!.backupDir, file)),
@@ -123,7 +123,7 @@ const serviceMethods: ApiMethod[] = [
   'deleteExercise', 'extendSeries', 'setChecklistItemDone',
   'listBreaks', 'createBreak', 'updateBreak', 'deleteBreak',
   'getExam', 'createExam', 'updateExam', 'deleteExam',
-  'getWeek', 'getOutstanding', 'getSemesterProgress', 'getToday',
+  'getWeek', 'getOutstanding', 'getSemesterProgress', 'getToday', 'getStudyPeriod',
   'listTrash', 'restoreTrash', 'purgeTrash', 'emptyTrash',
 ];
 

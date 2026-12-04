@@ -1,4 +1,4 @@
-import { addDays, startOfWeek, weeksBetween, type ISODate } from '../../shared/dates';
+import { addDays, weeksBetween, type ISODate } from '../../shared/dates';
 import { computeStreak, weekProgress, type DayTally } from '../../shared/progress';
 import {
   breakTitle,
@@ -9,7 +9,6 @@ import {
   type LectureOccurrence,
   type Outstanding,
   type OutstandingItem,
-  type Semester,
   type SemesterWeekProgress,
   type StudyPeriod,
   type SubjectOverview,
@@ -80,15 +79,8 @@ export class ViewService extends ExerciseUpdateService {
     };
   }
 
-  /**
-   * The exam study period: from the Monday after the semester's last week until the last exam, so study weeks never
-   * overlap semester weeks. Follows the semester's dates and the exams; null when no exam comes after the semester.
-   */
-  protected studyPeriod(sem: Semester): StudyPeriod | null {
-    const last = this.exams(sem.id).pop();
-    if (!last) return null;
-    const startDate = addDays(startOfWeek(sem.endDate), 7);
-    return last.date >= startDate ? { startDate, endDate: last.date } : null;
+  getStudyPeriod(semesterId: Id): StudyPeriod | null {
+    return this.studyPeriod(this.liveSemester(semesterId));
   }
 
   getSemesterProgress(semesterId: Id): SemesterWeekProgress[] {

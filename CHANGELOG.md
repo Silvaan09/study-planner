@@ -2,6 +2,15 @@
 
 Versions follow [semantic versioning](https://semver.org): **major** for changes you have to act on yourself or that remove features, **minor** for new features and visible UI changes (including automatic database migrations), **patch** for bug fixes and small tweaks.
 
+## 2.7.0 — 2026-12-04
+- **Name your backups.** **Settings → Data & backups → Create backup now** now asks for a name, for example "Before deleting old subjects". The list of backups shows it instead of "Made by you", so you still know later why you made it. The name is optional.
+- **Enter creates the exercise.** In the exercise window, pressing Enter in the title creates the exercise or task, or saves your changes when editing, just like the button at the bottom.
+- **Breaks in the exam study period.** You can now also add holidays and breaks in the weeks between the end of the semester and your last exam, for example over Christmas. They show with their name in the timetable, the week title, the week list and on the Today page.
+- **See where you are in the semester.** In the week list at the top of the timetable, the current week now has its own colour, even while you're looking at a different week.
+- Tests: named backups, breaks in the exam study period.
+- Development: the demo data has Christmas holidays in the exam study period.
+- README: mentions named backups and breaks in the exam study period.
+
 ## 2.6.0 — 2026-12-03
 - **Catch up after a deadline.** You can now plan a work session after an exercise's deadline: in the exercise window, by dragging a card in the timetable, or from the new **Plan it** panel. Late sessions are marked in amber with how late they are ("2 days after the deadline") in the timetable, the exercise window, Outstanding and Today. The exercise still counts as overdue until you hand it in.
 - **Backlog by subject.** In a wide window, the **Outstanding** page now shows how much is overdue, open and left to catch up on in each subject, right next to the list. Click a subject to focus on it.

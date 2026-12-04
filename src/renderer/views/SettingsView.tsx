@@ -10,6 +10,7 @@ import { BAR_STYLES, setBarStyle, useBarStyle, type BarStyle } from '../barStyle
 import { HourRangeSlider } from '../components/HourRangeSlider';
 import { hourLabel, setTimetableHours, useTimetableHours } from '../timetableHours';
 import { Confirm } from '../ui';
+import { CreateBackupDialog } from '../dialogs';
 import { formatDate } from '../../shared/dates';
 import { changeTheme, currentTheme } from '../theme';
 import { THEMES, type ThemeInfo } from '../../shared/themes';
@@ -30,6 +31,11 @@ const BACKUPS_SHOWN = 8;
 /** "Fri 13 Nov 2026, 14:05" */
 function backupTime(b: BackupInfo): string {
   return `${formatDate(b.createdAt.slice(0, 10), { weekday: true, year: true })}, ${b.createdAt.slice(11, 16)}`;
+}
+
+/** 'the backup "Before cleanup" from Fri 13 Nov 2026, 14:05' (for the restore question and the note after it). */
+function backupLabel(b: BackupInfo): string {
+  return b.name ? `the backup "${b.name}" from ${backupTime(b)}` : `the backup from ${backupTime(b)}`;
 }
 
 function fileSize(bytes: number): string {
@@ -382,8 +388,8 @@ export function SettingsView() {
               <button
                 className="btn btn-primary"
                 onClick={async () => {
-                  const file = await ui.run(() => api.createBackup());
-                  if (file) ui.toast('Backup created', { kind: 'success' });
+                  const name = await ui.dialog<string>((close) => <CreateBackupDialog close={close} />);
+                  if (name !== undefined) ui.toast(name ? `Backup "${name}" created` : 'Backup created', { kind: 'success' });
                 }}
               >
                 <Database size={15} /> <span className="cap-trim">Create backup now</span>
@@ -399,11 +405,12 @@ export function SettingsView() {
                 {(allBackups ? backups : backups.slice(0, BACKUPS_SHOWN)).map((b) => (
                   <li key={b.file} className="backup-row" title={b.file}>
                     <span className="backup-time">{backupTime(b)}</span>
-                    <span className={`backup-kind kind-${b.kind}`}>{BACKUP_KIND[b.kind]}</span>
+                    {/* A name given when making it replaces "Made by you". */}
+                    <span className={`backup-kind kind-${b.kind} ${b.name ? 'named' : ''}`}>{b.name ?? BACKUP_KIND[b.kind]}</span>
                     <span className="backup-size">{fileSize(b.size)}</span>
                     <button
                       className="btn small"
-                      onClick={() => restore(`the backup from ${backupTime(b)}`, () => api.restoreBackup(b.file).then(() => true))}
+                      onClick={() => restore(backupLabel(b), () => api.restoreBackup(b.file).then(() => true))}
                     >
                       <Restore size={14} /> <span className="cap-trim">Restore</span>
                     </button>

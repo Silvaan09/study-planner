@@ -21,6 +21,8 @@
   --success: #4cc788;
   --success-soft: #16301f;
   --today: #7b91ff;
+  /* The real current week in the week picker (next to the selected week's accent + bold). */
+  --this-week: #7b91ff;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
@@ -64,6 +66,7 @@
   --success: #3a8a4e;
   --success-soft: #e1f0dc;
   --today: #2c5d9c;
+  --this-week: #2c5d9c;
   --shadow-sm: 0 1px 2px rgba(80, 60, 30, 0.08);
   --shadow: 0 5px 16px rgba(80, 60, 30, 0.1);
   --shadow-lg: 0 26px 64px rgba(80, 60, 30, 0.2);
@@ -116,6 +119,8 @@
   --success: #3ecf8e;
   --success-soft: #0f2a1e;
   --today: #f4f4f5;
+  /* The accent is white here, like the text: a soft blue instead. */
+  --this-week: #82a0ff;
   --shadow-sm: none;
   --shadow: 0 0 0 1px #2c2c31;
   --shadow-lg: 0 0 0 1px #2c2c31, 0 24px 60px rgba(0, 0, 0, 0.7);
@@ -4049,8 +4054,9 @@ button.today-row {
 }
 
 /* ------------------------------------------------------------------ breaks */
-/* Break and holiday days: no lectures. A light teal hatch in the time grid, the name in the day header. */
-.tt-col.break {
+/* Break and holiday days: no lectures. A light teal hatch in the time grid, the name in the day header. In the exam
+   study period the day keeps its violet wash and only the pill shows the break. */
+.tt-col.break:not(.study) {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--break) 9%, transparent) 0 6px, transparent 6px 12px);
 }
 .tt-day-head {
@@ -4104,6 +4110,10 @@ button.today-row {
 }
 .week-option.study-first {
   border-top: 1px solid var(--border);
+}
+/* The real current week, while another one is selected: its own colour, normal weight (also over a study week's violet). */
+.week-option.current:not(.selected) {
+  color: var(--this-week);
 }
 .key-break {
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--break) 45%, transparent) 0 3px, transparent 3px 6px);
@@ -4558,7 +4568,8 @@ div.setting-row {
 }
 .backup-row {
   display: grid;
-  grid-template-columns: 1fr 150px 70px auto;
+  /* Time · kind or the backup's own name (up to 60 characters, cut with "…") · size · Restore. */
+  grid-template-columns: 190px minmax(0, 1fr) 70px auto;
   align-items: center;
   gap: 12px;
   padding: 6px 8px 6px 12px;
@@ -4576,6 +4587,12 @@ div.setting-row {
 .backup-kind.kind-pre-restore,
 .backup-kind.kind-pre-migration {
   color: var(--warn);
+}
+.backup-kind.named {
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .backup-size {
   color: var(--text-3);

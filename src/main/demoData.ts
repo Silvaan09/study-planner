@@ -72,6 +72,8 @@ const LECTURES: [SubjectKey, string, number, string, string, ISODate?, ISODate?]
 
 /** No lectures on these days. */
 const BREAKS = [{ name: 'Autumn break', startDate: '2026-10-26', endDate: '2026-10-30' }];
+/** In the exam study period (21 Dec – 1 Feb), so added once the exams exist. */
+const STUDY_BREAKS = [{ name: 'Christmas holidays', startDate: '2026-12-24', endDate: '2027-01-01' }];
 
 interface DemoExercise {
   /** 'personal' = a personal task (the semester's built-in subject). */
@@ -242,6 +244,7 @@ export function seedDemo(svc: StudyService, today: ISODate): DemoSummary {
     for (const [subject, kind, title, date, startTime, endTime, location] of EXAMS) {
       svc.createExam({ subjectId: subjectIds[subject], kind, title, date, startTime, endTime, location, notes: '' });
     }
+    for (const b of STUDY_BREAKS) svc.createBreak({ semesterId: sem.id, ...b });
 
     return {
       semesterId: sem.id,
@@ -250,7 +253,7 @@ export function seedDemo(svc: StudyService, today: ISODate): DemoSummary {
       exercises: exercises.filter((e) => e.subjectId !== subjectIds.personal).length,
       tasks: exercises.filter((e) => e.subjectId === subjectIds.personal).length,
       exams: EXAMS.length,
-      breaks: BREAKS.length,
+      breaks: BREAKS.length + STUDY_BREAKS.length,
     };
   });
 }

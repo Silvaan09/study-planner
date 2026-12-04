@@ -43,6 +43,12 @@ describe('demo data (npm run seed-demo)', () => {
     const breakWeek = svc.getWeek(semesterId, '2026-10-26');
     expect([breakWeek.lectures.length, breakWeek.breaks.map((b) => b.name)]).toEqual([0, ['Autumn break']]);
     expect(breakWeek.exercises.length).toBeGreaterThan(0);
+    // The Christmas holidays lie in the exam study period, after the semester.
+    expect(svc.listBreaks(semesterId).map((b) => [b.name, b.startDate, b.endDate])).toEqual([
+      ['Autumn break', '2026-10-26', '2026-10-30'],
+      ['Christmas holidays', '2026-12-24', '2027-01-01'],
+    ]);
+    expect(svc.getWeek(semesterId, '2026-12-21').breaks.map((b) => b.name)).toEqual(['Christmas holidays']);
     const revision = (w: string) => svc.getWeek(semesterId, w).lectures.filter((l) => l.title === 'Exam Revision').length;
     expect([revision('2026-11-09'), revision('2026-11-16'), revision('2026-12-14')]).toEqual([0, 1, 1]);
 

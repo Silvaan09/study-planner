@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
-import { useLoad } from '../ui';
-import { formatDate, weeksBetween, type ISODate } from '../../shared/dates';
+import { useLoad, useNow } from '../ui';
+import { formatDate, startOfWeek, todayISO, weeksBetween, type ISODate } from '../../shared/dates';
 import { weekStatus } from '../../shared/progress';
 import type { ExerciseStatus, Semester, SemesterWeekProgress } from '../../shared/types';
 import { ChevronDown, StatusIcon } from './Icons';
@@ -18,7 +18,7 @@ function statusTitle(p: SemesterWeekProgress | undefined): string | undefined {
 
 /**
  * "Jump to semester week" dropdown: the semester's weeks, then those of the exam study period after it. Each week
- * shows whether it's completed, in progress or not started.
+ * shows whether it's completed, in progress or not started; the real current week has its own colour.
  */
 export function WeekPicker({ semester, weekStart, onChange }: { semester: Semester; weekStart: ISODate; onChange: (w: ISODate) => void }) {
   const semWeeks = useMemo(() => weeksBetween(semester.startDate, semester.endDate), [semester]);
@@ -32,6 +32,7 @@ export function WeekPicker({ semester, weekStart, onChange }: { semester: Semest
     return i >= 0 ? `Week ${i + 1}` : `Study week ${studyWeeks.indexOf(w) + 1}`;
   };
   const index = weeks.indexOf(weekStart);
+  const thisWeek = startOfWeek(todayISO(useNow()));
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -121,7 +122,8 @@ export function WeekPicker({ semester, weekStart, onChange }: { semester: Semest
                 key={w}
                 role="option"
                 aria-selected={w === weekStart}
-                className={`week-option ${w === weekStart ? 'selected' : ''} ${i === active ? 'active' : ''} ${after ? 'study-week' : ''} ${after && i > 0 && weeks[i - 1] <= semester.endDate ? 'study-first' : ''}`}
+                aria-current={w === thisWeek ? 'date' : undefined}
+                className={`week-option ${w === weekStart ? 'selected' : ''} ${w === thisWeek ? 'current' : ''} ${i === active ? 'active' : ''} ${after ? 'study-week' : ''} ${after && i > 0 && weeks[i - 1] <= semester.endDate ? 'study-first' : ''}`}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(w)}
                 title={statusTitle(p)}

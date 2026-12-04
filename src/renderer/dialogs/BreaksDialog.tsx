@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { diffDays, formatDateRange, isValidISODate, type ISODate } from '../../shared/dates';
+import { diffDays, formatDate, formatDateRange, isValidISODate, type ISODate } from '../../shared/dates';
+import { semesterLastDay } from '../../shared/currentSemester';
 import { breakTitle, type Id, type Semester, type SemesterBreak } from '../../shared/types';
 import { Modal, useLoad, useUi } from '../ui';
 import { Palm, Pencil, Plus, Trash } from '../components/Icons';
@@ -16,6 +17,9 @@ export function BreaksDialog({ semester, date, editId, close }: { semester: Seme
   const ui = useUi();
   const actions = useActions();
   const { data: breaks } = useLoad(() => api.listBreaks(semester.id), [semester.id]);
+  // Breaks may also lie in the exam study period after the semester (until the last exam).
+  const { data: studyPeriod } = useLoad(() => api.getStudyPeriod(semester.id), [semester.id]);
+  const lastDay = semesterLastDay({ semester, studyPeriod: studyPeriod ?? null });
   const [editing, setEditing] = useState<Id | null>(null);
   const [name, setName] = useState('');
   const [from, setFrom] = useState<ISODate>(date ?? '');
@@ -48,18 +52,22 @@ export function BreaksDialog({ semester, date, editId, close }: { semester: Seme
     ? null
     : from > to
       ? 'Must be on or after the first day'
-      : to < semester.startDate || from > semester.endDate
-        ? 'Outside the semester'
+      : to < semester.startDate || from > lastDay
+        ? studyPeriod
+          ? 'Outside the semester and its exam study period'
+          : 'Outside the semester'
         : null;
   const valid = datesSet && !error;
-  const range = { start: semester.startDate, end: semester.endDate };
+  const range = { start: semester.startDate, end: lastDay };
 
   const save = async () => {
     const input = { semesterId: semester.id, name, startDate: from, endDate: to };
     const b = await ui.run(() => (editing !== null ? api.updateBreak(editing, input) : api.createBreak(input)));
     if (!b) return;
     const when = b.startDate === b.endDate ? 'that day' : formatDateRange(b.startDate, b.endDate);
-    ui.toast(`${breakTitle(b)} ${editing !== null ? 'saved' : 'added'}: no lectures ${when}`, { kind: 'success' });
+    // After the semester (exam study period) there are no lectures anyway.
+    const what = b.startDate > semester.endDate ? formatDateRange(b.startDate, b.endDate) : `no lectures ${when}`;
+    ui.toast(`${breakTitle(b)} ${editing !== null ? 'saved' : 'added'}: ${what}`, { kind: 'success' });
     reset();
   };
 
@@ -79,6 +87,7 @@ export function BreaksDialog({ semester, date, editId, close }: { semester: Seme
     >
       <p className="muted small">
         No lectures take place during a break or on a holiday. Exercises, tasks and exams stay where they are.
+        {studyPeriod && ` Breaks can also lie in the exam study period, until ${formatDate(studyPeriod.endDate, { weekday: true })}.`}
       </p>
       <div className="break-list">
         {breaks?.length === 0 && <p className="muted small">No breaks or holidays in {semester.name} yet.</p>}

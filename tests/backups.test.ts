@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { backupTo, openDatabase, type OpenedDatabase } from '../src/main/db/database';
-import { BackupError, backupPath, inspectBackup, listBackups, restoreDatabase } from '../src/main/db/backups';
+import { BackupError, backupPath, createManualBackup, inspectBackup, listBackups, restoreDatabase } from '../src/main/db/backups';
+import { backupNameError } from '../src/shared/backupName';
 import { migrations } from '../src/main/db/migrations';
 import { StudyService } from '../src/main/service';
 
@@ -55,6 +56,44 @@ describe('listing backups', () => {
       ['pre-migration-v8-to-v9-20261101-120000.db', 'pre-migration', '2026-11-01T12:00:00'],
     ]);
     expect(list.every((x) => x.size === 1)).toBe(true);
+  });
+
+  it('keeps the name given to a backup made in Settings in its file name', () => {
+    const at = new Date(2026, 11, 4, 10, 15, 0);
+    const named = createManualBackup(opened.db, opened.backupDir, '  Before deleting old subjects ', at);
+    expect(path.basename(named)).toBe('manual-Before deleting old subjects-20261204-101500.db');
+    expect(path.basename(createManualBackup(opened.db, opened.backupDir, 'Before deleting old subjects', at))).toBe(
+      'manual-Before deleting old subjects-20261204-101500-2.db',
+    );
+    expect(path.basename(createManualBackup(opened.db, opened.backupDir, '', at))).toBe('manual-20261204-101500.db');
+    expect(path.basename(createManualBackup(opened.db, opened.backupDir, undefined, at))).toBe('manual-20261204-101500-2.db');
+    createManualBackup(opened.db, opened.backupDir, "v2 - it's 12-04", at);
+    fs.writeFileSync(path.join(opened.backupDir, 'auto-20261204-080000.db'), 'x');
+    const list = listBackups(opened.backupDir);
+    // Made in the same second: by file name, descending.
+    expect(list.map((b) => [b.kind, b.name, b.createdAt])).toEqual([
+      ['manual', "v2 - it's 12-04", '2026-12-04T10:15:00'],
+      ['manual', 'Before deleting old subjects', '2026-12-04T10:15:00'],
+      ['manual', 'Before deleting old subjects', '2026-12-04T10:15:00'],
+      ['manual', null, '2026-12-04T10:15:00'],
+      ['manual', null, '2026-12-04T10:15:00'],
+      ['auto', null, '2026-12-04T08:00:00'],
+    ]);
+    // A named backup is a full copy that restores like any other.
+    const restored = restoreDatabase(opened, dir, named);
+    opened = restored.opened;
+    expect(semesterNames(opened)).toEqual(['Current']);
+  });
+
+  it('refuses backup names that cannot be part of a file name', () => {
+    expect(backupNameError('Before cleanup')).toBeNull();
+    expect(backupNameError('a/b')).toMatch(/Can't contain/);
+    expect(backupNameError('what?')).toMatch(/Can't contain/);
+    expect(backupNameError('x'.repeat(61))).toMatch(/At most 60/);
+    expect(backupNameError(` ${'x'.repeat(60)} `)).toBeNull();
+    expect(() => createManualBackup(opened.db, opened.backupDir, 'a:b')).toThrow(BackupError);
+    expect(() => createManualBackup(opened.db, opened.backupDir, 42)).toThrow(BackupError);
+    expect(listBackups(opened.backupDir)).toEqual([]);
   });
 
   it('only accepts plain file names of existing backups', () => {

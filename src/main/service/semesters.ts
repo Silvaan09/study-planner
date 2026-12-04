@@ -1,4 +1,5 @@
-import { formatDateRange, type ISODate } from '../../shared/dates';
+import { addDays, formatDateRange, startOfWeek, type ISODate } from '../../shared/dates';
+import { semesterLastDay } from '../../shared/currentSemester';
 import {
   breakTitle,
   type BreakInput,
@@ -7,11 +8,12 @@ import {
   type Semester,
   type SemesterBreak,
   type SemesterInput,
+  type StudyPeriod,
   type Subject,
   type SubjectInput,
   type Assessment,
 } from '../../shared/types';
-import { COLOR_RE, ServiceBase, UserError } from './base';
+import { COLOR_RE, LIVE_SUBJECT, ServiceBase, SUBJECT_JOIN, UserError } from './base';
 import { GRADE_MAX, GRADE_MIN, MAX_CREDITS, round2, twoDecimals } from '../../shared/grades';
 
 /** The built-in subject every semester has for personal tasks (see Subject.personal). */
@@ -234,13 +236,35 @@ export class SemesterService extends ServiceBase {
     return this.mapBreak(r);
   }
 
-  /** A break must overlap its semester (it may run on past its end, e.g. over Christmas). */
+  /**
+   * The exam study period: from the Monday after the semester's last week until the last exam, so study weeks never
+   * overlap semester weeks. Follows the semester's dates and the exams; null when no exam comes after the semester.
+   * (Here rather than with the views because breaks may lie in it.)
+   */
+  protected studyPeriod(sem: Semester): StudyPeriod | null {
+    const last = this.get<{ d: ISODate | null }>(
+      `SELECT max(x.date) d FROM exams x ${SUBJECT_JOIN} WHERE s.semester_id = ? AND x.deleted_at IS NULL AND ${LIVE_SUBJECT}`,
+      sem.id,
+    )?.d;
+    if (!last) return null;
+    const startDate = addDays(startOfWeek(sem.endDate), 7);
+    return last >= startDate ? { startDate, endDate: last } : null;
+  }
+
+  /**
+   * A break must overlap its semester or the exam study period after it (from the semester's first day to the last
+   * exam); it may run on past that, e.g. over Christmas. A break left outside when the study period later shrinks is
+   * kept.
+   */
   private breakInput(input: BreakInput, sem: Semester): BreakInput {
     const name = this.text(input?.name ?? '', 'Name', { allowEmpty: true });
     const startDate = this.date(input.startDate, 'First day');
     const endDate = this.date(input.endDate, 'Last day');
     if (startDate > endDate) throw new UserError('The last day must be on or after the first day.');
-    if (endDate < sem.startDate || startDate > sem.endDate) throw new UserError('The break must be within the semester.');
+    const studyPeriod = this.studyPeriod(sem);
+    if (endDate < sem.startDate || startDate > semesterLastDay({ semester: sem, studyPeriod })) {
+      throw new UserError(studyPeriod ? 'The break must be within the semester or its exam study period.' : 'The break must be within the semester.');
+    }
     return { semesterId: sem.id, name, startDate, endDate };
   }
 

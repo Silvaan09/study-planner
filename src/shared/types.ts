@@ -361,6 +361,8 @@ export interface BackupInfo {
   /** File name inside the backups folder (what restoreBackup takes). */
   file: string;
   kind: BackupKind;
+  /** The name given when making it in Settings (from the file name), else null. */
+  name: string | null;
   /** When it was made: local time "YYYY-MM-DDTHH:MM:SS" from the file name, else the file's modification time. */
   createdAt: string;
   size: number;
@@ -580,13 +582,16 @@ export interface StudyApi {
   /** Progress of every week of the semester and of its exam study period, in order (for the week picker). */
   getSemesterProgress(semesterId: Id): SemesterWeekProgress[];
   getToday(semesterId: Id, today: ISODate): TodayData;
+  /** The semester's exam study period (breaks may lie in it too), or null. */
+  getStudyPeriod(semesterId: Id): StudyPeriod | null;
 
   listTrash(): TrashEntry[];
   restoreTrash(id: Id): void;
   purgeTrash(id: Id): void;
   emptyTrash(): void;
 
-  createBackup(): string;
+  /** Settings → Create backup now; `name` (optional) goes into the file name, see backupNameError. */
+  createBackup(name?: string): string;
   openDataFolder(): void;
   /** The backups folder's backups, newest first. */
   listBackups(): BackupInfo[];
