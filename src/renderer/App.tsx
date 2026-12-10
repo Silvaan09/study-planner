@@ -14,6 +14,7 @@ import { SettingsView } from './views/SettingsView';
 import { SemestersPage } from './views/SemestersPage';
 import { SearchPalette, targetWeek, type SearchPick, type SearchView } from './components/SearchPalette';
 import { useUpdateStatus } from './updates';
+import { outstandingCounts } from './outstanding';
 import { WhatsNewDialog } from './components/WhatsNew';
 import { useRestartToUpdate } from './components/UpdatingOverlay';
 import { Calendar, ChevronRight, Download, Layers, ListTodo, Palm, Plus, Search, Settings, Sliders, Sun, Trash, X } from './components/Icons';
@@ -93,8 +94,8 @@ export function App() {
 
   const { data: subjects } = useLoad(() => (semester ? api.listSubjects(semester.id) : Promise.resolve([])), [semester?.id]);
   const { data: outstanding } = useLoad(() => (semester ? api.getOutstanding(semester.id, todayISO()) : Promise.resolve(null)), [semester?.id]);
-  const overdue = outstanding?.items.filter((i) => i.kind === 'exercise' && i.overdue).length ?? 0;
-  const open = outstanding?.items.length ?? 0;
+  // Each exercise once, though it has a row per open session.
+  const { overdue, entries: open } = outstanding ? outstandingCounts(outstanding.items, todayISO()) : { overdue: 0, entries: 0 };
   const { data: trash } = useLoad(() => api.listTrash(), []);
   const trashCount = trash?.length ?? 0;
   // Drop the focus if that subject disappears (deleted, or moved to the trash).

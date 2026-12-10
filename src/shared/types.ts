@@ -39,10 +39,6 @@ export function exerciseDueBy(e: Pick<Exercise, 'deadlineDate' | 'plannedDates'>
 export function deadlineOnly(e: Pick<Exercise, 'plannedDates'>): boolean {
   return e.plannedDates.length === 0;
 }
-/** The first day the exercise shows up: its first planned day, or (deadline only) its deadline. */
-export function exerciseFirstDay(e: Pick<Exercise, 'deadlineDate' | 'plannedDates'>): ISODate {
-  return e.plannedDates[0] ?? e.deadlineDate!;
-}
 /**
  * How many days a planned day lies after the exercise's deadline (a late session, catching up): 0 if it's on or before
  * the deadline, or there is none. Late sessions are allowed; the UI marks them in amber. The deadline still decides
@@ -274,7 +270,19 @@ export interface WeekData {
 
 export type OutstandingItem =
   | { kind: 'lecture'; date: ISODate; occurrence: LectureOccurrence }
-  | { kind: 'exercise'; date: ISODate; exercise: Exercise; overdue: boolean };
+  | {
+      kind: 'exercise';
+      /** The open session's day, or (no open session left) the deadline (without one, the last planned day). */
+      date: ISODate;
+      exercise: Exercise;
+      /**
+       * The session this row stands for: one row per session whose circle isn't ticked. null = nothing left to work
+       * on, the exercise's single row under its deadline (deadline only, or every session ticked: ready to hand in).
+       */
+      session: ISODate | null;
+      /** The exercise is overdue (unsettled and past exerciseDueBy): the same on every row of it. */
+      overdue: boolean;
+    };
 
 export interface Outstanding {
   subjects: Subject[];

@@ -1,15 +1,28 @@
-import { Fragment, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type DragEvent } from 'react';
 import { api } from '../api';
 import { useLoad, useUi } from '../ui';
 import { addDays, diffDays, formatDate, startOfWeek, todayISO, type ISODate } from '../../shared/dates';
-import { EXERCISE_STAGE_LABEL, exerciseDueBy, exerciseStage, exerciseStages, lateDates, type Exercise, type ExerciseStage, type Id, type OutstandingItem, type Semester, type Subject } from '../../shared/types';
+import {
+  EXERCISE_STAGE_LABEL,
+  daysLate,
+  deadlineOnly,
+  exerciseDueBy,
+  exerciseStage,
+  exerciseStages,
+  type Exercise,
+  type ExerciseStage,
+  type Id,
+  type OutstandingItem,
+  type Semester,
+  type Subject,
+} from '../../shared/types';
 import { ExerciseDialog } from '../dialogs';
 import { useExerciseProgress, useWeekCompletion } from '../actions';
 import { Alert, Calendar, Check, Flag, StatusIcon } from '../components/Icons';
 import { FocusPill } from '../components/FocusPill';
 import { ChecklistProgress } from '../components/Checklist';
-import { PlannedDay } from '../components/PlannedDay';
-import { PLAN_DAYS, openNow, planDays, plannable, subjectBacklog } from '../outstanding';
+import { lateLabel } from '../components/PlannedDay';
+import { PLAN_DAYS, outstandingCounts, overdueLook, planDays, plannable, subjectBacklog } from '../outstanding';
 import { BacklogCard, PlanItCard, type DayDropProps } from './OutstandingPanels';
 
 function dayHeading(date: ISODate, today: ISODate): string {
@@ -63,14 +76,8 @@ export function OutstandingView({
     return [...m.entries()];
   }, [items]);
 
-  const counts = useMemo(
-    () => ({
-      overdue: items.filter((i) => i.kind === 'exercise' && i.overdue).length,
-      exercises: items.filter((i) => i.kind === 'exercise' && openNow(i.exercise, today)).length,
-      lectures: items.filter((i) => i.kind === 'lecture').length,
-    }),
-    [items, today],
-  );
+  // An exercise with several open sessions has a row for each, but counts once.
+  const counts = useMemo(() => outstandingCounts(items, today), [items, today]);
 
   // Side panels (wide windows only, see styles.css): the backlog of every subject, focus or not, and the coming days.
   const backlog = useMemo(() => subjectBacklog(data?.items ?? [], subjects, today), [data, subjects, today]);
@@ -84,8 +91,10 @@ export function OutstandingView({
 
   // Dragging an exercise from the list onto a day of "Plan it" adds a session there (also after the deadline).
   const [dragged, setDragged] = useState<Exercise | null>(null);
+  /** The row being dragged (an exercise can have several). */
+  const [draggedRow, setDraggedRow] = useState<string | null>(null);
   const [overDay, setOverDay] = useState<ISODate | null>(null);
-  const startDrag = (ev: DragEvent, e: Exercise) => {
+  const startDrag = (ev: DragEvent, e: Exercise, row: string) => {
     ev.dataTransfer.setData('text/plain', e.title);
     ev.dataTransfer.effectAllowed = 'copy';
     // A compact card under the pointer instead of the whole wide row.
@@ -101,9 +110,11 @@ export function OutstandingView({
     ev.dataTransfer.setDragImage(ghost, 18, 18);
     setTimeout(() => ghost.remove(), 0);
     setDragged(e);
+    setDraggedRow(row);
   };
   const endDrag = () => {
     setDragged(null);
+    setDraggedRow(null);
     setOverDay(null);
   };
   const addSession = (e: Exercise, day: ISODate) =>
@@ -172,8 +183,8 @@ export function OutstandingView({
             <div className="stat" title="Exercises and tasks not finished yet that are planned for today or earlier, or due within the next 7 days">
               <StatusIcon status="in_progress" size={18} />
               <div>
-                <strong>{counts.exercises}</strong>
-                <span>open exercise{counts.exercises === 1 ? '' : 's'}</span>
+                <strong>{counts.open}</strong>
+                <span>open exercise{counts.open === 1 ? '' : 's'}</span>
               </div>
             </div>
             <div className="stat">
@@ -220,20 +231,28 @@ export function OutstandingView({
                       </div>
                     );
                   }
+                  // One row per open session (item.session), or the exercise's row under its deadline (null).
                   const e = item.exercise;
                   const s = subjectById.get(e.subjectId);
+                  const row = `e${e.id}-${item.session ?? 'due'}`;
                   const late = diffDays(exerciseDueBy(e), today);
                   const left = -late;
-                  const sessionsDone = e.sessions.filter((x) => x.status === 'completed').length;
-                  const shownDays = e.plannedDates.slice(0, 3);
-                  const hiddenLate = lateDates(e).filter((d) => !shownDays.includes(d)).length;
+                  const look = overdueLook(item, today);
+                  const sessionLate = item.session ? daysLate(e, item.session) : 0;
+                  const sessions = e.plannedDates.length;
+                  const what =
+                    item.session !== null
+                      ? sessions > 1 && `session ${e.plannedDates.indexOf(item.session) + 1} of ${sessions}`
+                      : deadlineOnly(e)
+                        ? 'deadline only'
+                        : e.status === 'completed' && 'ready to hand in';
                   return (
                     <div
-                      key={`e${e.id}`}
-                      className={`out-item with-bar ${item.overdue ? 'overdue' : ''} ${dragged?.id === e.id ? 'dragging' : ''}`}
+                      key={row}
+                      className={`out-item with-bar ${look === 'overdue' ? 'overdue' : ''} ${draggedRow === row ? 'dragging' : ''}`}
                       style={{ '--c': s?.color } as CSSProperties}
                       draggable={plannable(e)}
-                      onDragStart={(ev) => startDrag(ev, e)}
+                      onDragStart={(ev) => startDrag(ev, e, row)}
                       onDragEnd={endDrag}
                     >
                       <select
@@ -255,16 +274,14 @@ export function OutstandingView({
                           <span className="kind-tag">{s?.personal ? 'Task' : 'Exercise'}</span> {e.title}
                         </div>
                         <div className="out-meta">
-                          <span className="subject-dot" /> {s?.name} · {e.plannedDates.length === 0 ? 'deadline only' : 'planned '}
-                          {shownDays.map((d, i) => (
-                            <Fragment key={d}>
-                              {i > 0 && ', '}
-                              <PlannedDay exercise={e} date={d} />
-                            </Fragment>
-                          ))}
-                          {e.plannedDates.length > 3 && ` +${e.plannedDates.length - 3} more`}
-                          {hiddenLate > 0 && <span className="late-text"> ({hiddenLate} late)</span>}
-                          {e.plannedDates.length > 1 && sessionsDone > 0 && ` (${sessionsDone} of ${e.plannedDates.length} sessions done)`}
+                          <span className="subject-dot" /> {s?.name}
+                          {what && ` · ${what}`}
+                          {sessionLate > 0 && (
+                            <>
+                              {' · '}
+                              <span className="late-text">{lateLabel(sessionLate)}</span>
+                            </>
+                          )}
                           {e.deadlineDate ? (
                             <>
                               {' · '}
@@ -281,8 +298,8 @@ export function OutstandingView({
                           )}
                         </div>
                       </div>
-                      {item.overdue ? (
-                        <span className="badge badge-danger">
+                      {look ? (
+                        <span className={`badge ${look === 'late' ? 'badge-warn' : 'badge-danger'}`}>
                           <Alert size={12} /> <span className="cap-trim">Overdue · {plural(late, 'day')}</span>
                         </span>
                       ) : !e.deadlineDate ? null : left <= 2 ? (

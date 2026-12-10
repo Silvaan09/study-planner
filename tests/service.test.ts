@@ -998,10 +998,17 @@ describe('sessions (progress per planned day)', () => {
     const [a, b] = e.checklist;
     expect(svc.setChecklistItemDone(a.id, true)).toMatchObject({ status: 'in_progress', sessions: [{ status: 'not_started' }, { status: 'not_started' }, { status: 'not_started' }] });
     expect(svc.setChecklistItemDone(b.id, true).status).toBe('completed');
-    // Checking off a session of a done exercise keeps it done; reopening one makes it in progress again.
+    // Done through its steps: clicking through a session's statuses keeps it done, and the other sessions stay open.
+    expect(svc.setSessionStatus(e.id, '2026-09-15', 'in_progress').status).toBe('completed');
     expect(svc.setSessionStatus(e.id, '2026-09-15', 'completed').status).toBe('completed');
-    expect(svc.setSessionStatus(e.id, '2026-09-15', 'not_started').status).toBe('in_progress');
-    expect(svc.setSessionStatus(e.id, '2026-09-15', 'completed').status).toBe('in_progress');
+    expect(svc.setSessionStatus(e.id, '2026-09-15', 'not_started').status).toBe('completed');
+    expect(states(e.id)).toEqual(['not_started', 'not_started', 'not_started']);
+    // Done some other way (here by hand, one step open): reopening a session makes it in progress again.
+    expect(svc.setChecklistItemDone(b.id, false).status).toBe('in_progress');
+    svc.setExerciseStatus(e.id, 'completed');
+    expect(svc.setSessionStatus(e.id, '2026-09-29', 'not_started').status).toBe('in_progress');
+    expect(svc.setSessionStatus(e.id, '2026-09-22', 'not_started').status).toBe('in_progress');
+    expect(states(e.id)).toEqual(['completed', 'not_started', 'not_started']);
     // Unticking a step reopens it, unless every session is done.
     svc.setChecklistItemDone(b.id, false);
     expect(svc.setChecklistItemDone(b.id, true).status).toBe('completed');
@@ -1016,6 +1023,61 @@ describe('sessions (progress per planned day)', () => {
     });
     svc.updateExercise({ id: f.id, scope: 'this', changes: { checklist: [{ text: 'Step', done: true }] } });
     expect(svc.getExercise(f.id).status).toBe('completed');
+  });
+
+  it('lists every open session in Outstanding under its day, then the exercise under its deadline until handed in', () => {
+    const rows = (id: number, today = '2026-09-23') =>
+      svc.getOutstanding(sem.id, today).items.flatMap((i) => (i.kind === 'exercise' && i.exercise.id === id ? [[i.date, i.session, i.overdue]] : []));
+    const e = create(['2026-09-15', '2026-09-22', '2026-09-29'], { checklist: [{ text: 'Plan', done: false }, { text: 'Write', done: false }] });
+    expect(rows(e.id)).toEqual([
+      ['2026-09-15', '2026-09-15', false],
+      ['2026-09-22', '2026-09-22', false],
+      ['2026-09-29', '2026-09-29', false],
+    ]);
+    // A ticked session leaves the list (an earlier one too); a started one stays.
+    svc.setSessionStatus(e.id, '2026-09-15', 'completed');
+    svc.setSessionStatus(e.id, '2026-09-22', 'in_progress');
+    expect(rows(e.id).map((r) => r[0])).toEqual(['2026-09-22', '2026-09-29']);
+    // Done through its steps: the open sessions stay listed (the exercise as done) until they're ticked.
+    for (const c of e.checklist) svc.setChecklistItemDone(c.id, true);
+    expect(svc.getExercise(e.id)).toMatchObject({ status: 'completed', handedIn: false });
+    expect(rows(e.id).map((r) => r[0])).toEqual(['2026-09-22', '2026-09-29']);
+    svc.setSessionStatus(e.id, '2026-09-22', 'completed');
+    expect(svc.setSessionStatus(e.id, '2026-09-29', 'completed').status).toBe('completed');
+    // Every session ticked but not handed in: one row under the deadline, overdue once it has passed.
+    expect(rows(e.id)).toEqual([['2026-10-02', null, false]]);
+    expect(rows(e.id, '2026-10-03')).toEqual([['2026-10-02', null, true]]);
+    svc.setExerciseHandedIn(e.id, true);
+    expect(rows(e.id)).toEqual([]);
+
+    // One planned day: ticking it off moves it from that day to the deadline; set done by hand, the same.
+    const one = create(['2026-09-16']);
+    expect(rows(one.id)).toEqual([['2026-09-16', '2026-09-16', false]]);
+    svc.setSessionStatus(one.id, '2026-09-16', 'completed');
+    expect(rows(one.id)).toEqual([['2026-10-02', null, false]]);
+    const two = create(['2026-09-16', '2026-09-17']);
+    svc.setExerciseStatus(two.id, 'completed');
+    expect(rows(two.id)).toEqual([['2026-10-02', null, false]]);
+    // Overdue: every row of it, also a session after the deadline (the view shows that one in amber until its day).
+    const late = create(['2026-09-28', '2026-10-05']);
+    expect(rows(late.id, '2026-10-03')).toEqual([
+      ['2026-09-28', '2026-09-28', true],
+      ['2026-10-05', '2026-10-05', true],
+    ]);
+
+    // Without a deadline: done through its steps, the open sessions stay listed (not overdue: it's finished) until ticked.
+    const [reading] = svc.createExercise({
+      subjectId: math.id, title: 'Reading', description: '', plannedDates: ['2026-09-16', '2026-09-17'], deadlineDate: null,
+      checklist: [{ text: 'Chapter 1', done: false }],
+    });
+    svc.setChecklistItemDone(reading.checklist[0].id, true);
+    expect(rows(reading.id)).toEqual([
+      ['2026-09-16', '2026-09-16', false],
+      ['2026-09-17', '2026-09-17', false],
+    ]);
+    svc.setSessionStatus(reading.id, '2026-09-16', 'completed');
+    svc.setSessionStatus(reading.id, '2026-09-17', 'completed');
+    expect(rows(reading.id)).toEqual([]);
   });
 
   it('keeps session progress when planned days change', () => {

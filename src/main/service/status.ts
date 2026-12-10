@@ -29,11 +29,12 @@ function shownStatus(sessions: ExerciseSession[], checklist: { done: boolean }[]
 }
 
 /**
- * The status after one session was set to `status`: done once the last session is; a done exercise stays done while
- * sessions are checked off (e.g. one finished through its checklist); otherwise in progress or not started.
+ * The status after one session was set to `status`: done once the last session is, and done whatever the sessions say
+ * while every step of its checklist is ticked (done, waiting to be handed in; its other sessions stay as they are); a
+ * done exercise stays done while sessions are checked off; otherwise in progress or not started.
  */
 export function statusAfterSession(e: Exercise, sessions: ExerciseSession[], status: ExerciseStatus): ExerciseStatus {
-  if (sessions.every((s) => s.status === 'completed')) return 'completed';
+  if (workDone(sessions, e.checklist)) return 'completed';
   if (e.status === 'completed' && status === 'completed') return 'completed';
   return anyProgress(sessions, e.checklist) ? 'in_progress' : 'not_started';
 }

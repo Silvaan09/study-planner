@@ -3,7 +3,6 @@ import { computeStreak, weekProgress, type DayTally } from '../../shared/progres
 import {
   breakTitle,
   exerciseDueBy,
-  exerciseFirstDay,
   exerciseSettled,
   type Id,
   type LectureOccurrence,
@@ -103,10 +102,21 @@ export class ViewService extends ExerciseUpdateService {
     }
     const exercises = this.toExercises(
       this.all(`SELECT x.* FROM ${EXERCISE_FROM} WHERE s.semester_id = ? AND ${LIVE_EXERCISE} AND x.handed_in = 0`, sem.id),
-    ).filter((e) => !exerciseSettled(e));
-    for (const e of exercises) items.push({ kind: 'exercise', date: exerciseFirstDay(e), exercise: e, overdue: exerciseDueBy(e) < t });
+    );
+    for (const e of exercises) {
+      const settled = exerciseSettled(e);
+      const overdue = !settled && exerciseDueBy(e) < t;
+      // One row per session whose circle isn't ticked, under its day (whatever the steps say: also once the exercise is
+      // done through its checklist). Nothing left to work on: one row under the deadline while it's still to hand in
+      // (deadline only, or every session ticked; without a deadline only if not done, under its last planned day).
+      const open = e.sessions.filter((s) => s.status !== 'completed');
+      if (open.length > 0) for (const s of open) items.push({ kind: 'exercise', date: s.date, session: s.date, exercise: e, overdue });
+      else if (!settled) items.push({ kind: 'exercise', date: exerciseDueBy(e), session: null, exercise: e, overdue });
+    }
     const key = (i: OutstandingItem) =>
-      i.kind === 'lecture' ? `${i.date}|0|${i.occurrence.startTime}|${i.occurrence.title}` : `${i.date}|1|${exerciseDueBy(i.exercise)}|${i.exercise.title}`;
+      i.kind === 'lecture'
+        ? `${i.date}|0|${i.occurrence.startTime}|${i.occurrence.title}`
+        : `${i.date}|1|${exerciseDueBy(i.exercise)}|${i.exercise.title}|${i.exercise.id}`;
     items.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     return { subjects: this.listSubjects(sem.id), items };
   }

@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org): **major** for changes you have to act on yourself or that remove features, **minor** for new features and visible UI changes (including automatic database migrations), **patch** for bug fixes and small tweaks.
 
+## 2.8.0 — 2026-12-10
+- **Every open session in Outstanding.** An exercise you work on over several days now has a row for each session you haven't ticked off yet, each under its own day, for example "session 2 of 3". Sessions you've ticked off in the timetable or on Today disappear from the list. Before, only the exercise's first planned day showed, even if you had already done it.
+- **Done, ready to hand in.** Once all its sessions are ticked off (or you set it to Done) but it isn't handed in yet, an exercise moves to its deadline day and says "ready to hand in". This also works for an exercise planned on a single day: tick it off and it waits on its deadline until you hand it in.
+- **Ticking every step finishes the exercise.** An exercise whose steps are all ticked now stays Done, ready to hand in, even when you click its session circles in the timetable afterwards. Before, clicking a session set it back to In progress. Its other sessions aren't ticked off for you.
+- **Catching up stays amber.** In Outstanding, a session planned after the deadline shows how late it is in amber, like in the timetable, until its day has passed.
+
+![The Outstanding page with a row per open session and an essay ready to hand in](https://raw.githubusercontent.com/Silvaan09/study-planner/v2.8.0/docs/screenshots/outstanding.png)
+
+- Tests: Outstanding rows per open session, exercises finished through their steps, counts per exercise.
+- README: the Outstanding screenshot retaken.
+
 ## 2.7.0 — 2026-12-04
 - **Name your backups.** **Settings → Data & backups → Create backup now** now asks for a name, for example "Before deleting old subjects". The list of backups shows it instead of "Made by you", so you still know later why you made it. The name is optional.
 - **Enter creates the exercise.** In the exercise window, pressing Enter in the title creates the exercise or task, or saves your changes when editing, just like the button at the bottom.

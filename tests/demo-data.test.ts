@@ -53,8 +53,14 @@ describe('demo data (npm run seed-demo)', () => {
     expect([revision('2026-11-09'), revision('2026-11-16'), revision('2026-12-14')]).toEqual([0, 1, 1]);
 
     const out = svc.getOutstanding(semesterId, today);
-    const overdue = out.items.filter((i) => i.kind === 'exercise' && i.overdue).map((i) => (i.kind === 'exercise' ? i.exercise.title : ''));
-    expect(overdue.sort()).toEqual(['Git Basics Quiz', 'Mechanics Problems 01', 'Reading: Periodic Table']);
+    const overdue = out.items.flatMap((i) => (i.kind === 'exercise' && i.overdue ? [`${i.exercise.title} ${i.date}`] : []));
+    // A row per open session: Mechanics Problems 01 has two.
+    expect(overdue.sort()).toEqual([
+      'Git Basics Quiz 2026-09-24',
+      'Mechanics Problems 01 2026-09-22',
+      'Mechanics Problems 01 2026-10-01',
+      'Reading: Periodic Table 2026-09-25',
+    ]);
     // One of them has a session planned after its deadline to catch up: still overdue, the session is late.
     const mechanics = overview[3].exercises.find((e) => e.title === 'Mechanics Problems 01')!;
     expect([mechanics.plannedDates, mechanics.deadlineDate]).toEqual([['2026-09-22', '2026-10-01'], '2026-09-23']);

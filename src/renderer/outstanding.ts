@@ -1,6 +1,17 @@
-// What the Outstanding page's side panels show (pure, tested): the backlog per subject and the coming days' load.
+// What the Outstanding page shows besides its rows (pure, tested): counts, how overdue rows look, the backlog per
+// subject and the coming days' load.
 import { addDays, type ISODate } from '../shared/dates';
-import { breakOn, type Exercise, type LectureOccurrence, type OutstandingItem, type SemesterBreak, type Subject, type WeekData } from '../shared/types';
+import {
+  breakOn,
+  daysLate,
+  exerciseSettled,
+  type Exercise,
+  type LectureOccurrence,
+  type OutstandingItem,
+  type SemesterBreak,
+  type Subject,
+  type WeekData,
+} from '../shared/types';
 
 /** How many days "Plan it" shows, starting today. */
 export const PLAN_DAYS = 7;
@@ -10,7 +21,49 @@ export const PLAN_DAYS = 7;
  * exercises" tile counts these, overdue ones included).
  */
 export function openNow(e: Exercise, today: ISODate): boolean {
+  if (exerciseSettled(e)) return false;
   return (e.plannedDate !== null && e.plannedDate <= today) || (e.deadlineDate !== null && e.deadlineDate <= addDays(today, 7));
+}
+
+type ExerciseItem = Extract<OutstandingItem, { kind: 'exercise' }>;
+
+/** Each listed exercise once (it has a row per open session), with its first row. */
+export function listedExercises(items: OutstandingItem[]): ExerciseItem[] {
+  const seen = new Map<number, ExerciseItem>();
+  for (const i of items) if (i.kind === 'exercise' && !seen.has(i.exercise.id)) seen.set(i.exercise.id, i);
+  return [...seen.values()];
+}
+
+export interface OutstandingCounts {
+  /** Overdue exercises and tasks. */
+  overdue: number;
+  /** Open now (see openNow), overdue ones included. */
+  open: number;
+  /** Lecture occurrences to catch up on. */
+  lectures: number;
+  /** Everything listed: lectures plus each exercise once (the sidebar badge). */
+  entries: number;
+}
+
+/** The page's tiles and the sidebar badge: an exercise with several open sessions counts once. */
+export function outstandingCounts(items: OutstandingItem[], today: ISODate): OutstandingCounts {
+  const exercises = listedExercises(items);
+  const lectures = items.filter((i) => i.kind === 'lecture').length;
+  return {
+    overdue: exercises.filter((i) => i.overdue).length,
+    open: exercises.filter((i) => openNow(i.exercise, today)).length,
+    lectures,
+    entries: lectures + exercises.length,
+  };
+}
+
+/**
+ * How a row of an overdue exercise looks: red ('overdue'), or amber ('late') for a session planned after the deadline
+ * to catch up, until its own day has passed (like its To do card in the timetable). null: not overdue.
+ */
+export function overdueLook(item: ExerciseItem, today: ISODate): 'overdue' | 'late' | null {
+  if (!item.overdue) return null;
+  return item.session !== null && daysLate(item.exercise, item.session) > 0 && item.session >= today ? 'late' : 'overdue';
 }
 
 export interface SubjectBacklog {
@@ -26,11 +79,11 @@ export interface SubjectBacklog {
 
 /**
  * One row per subject with something in its backlog, the most first (ties keep the subjects' order, so the personal
- * subject comes last). The three numbers add up to the page's tiles.
+ * subject comes last). Each exercise counts once; the three numbers add up to the page's tiles.
  */
 export function subjectBacklog(items: OutstandingItem[], subjects: Subject[], today: ISODate): SubjectBacklog[] {
   const rows = new Map(subjects.map((subject) => [subject.id, { subject, overdue: 0, open: 0, lectures: 0, total: 0 }]));
-  for (const item of items) {
+  for (const item of [...items.filter((i) => i.kind === 'lecture'), ...listedExercises(items)]) {
     const row = rows.get(item.kind === 'lecture' ? item.occurrence.subjectId : item.exercise.subjectId);
     if (!row) continue;
     if (item.kind === 'lecture') row.lectures++;
